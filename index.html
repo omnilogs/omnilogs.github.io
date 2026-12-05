@@ -798,6 +798,249 @@
   html:not(.bg-plain) button.bg-switch::after { transform: translateX(11px); background: #fff; }
   button.bg-switch:focus-visible { border-color: var(--accent); }
 
+  .m-bar, .m-fchip, .m-scrim, .m-sheet-head, .m-start-btn { display: none; }
+
+  @media (max-width: 720px) {
+    :root { --ctl-h: 40px; }
+    .app { height: 100dvh; }
+
+    .m-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex: none;
+    }
+    .m-logo {
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      font-weight: 800;
+      font-size: 17px;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .m-logo .accent { color: var(--accent); text-shadow: 0 0 6px rgba(145, 70, 255, 0.55), 0 0 14px rgba(145, 70, 255, 0.25); }
+    .m-pill {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      text-align: left;
+      color: var(--muted);
+      font-size: 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .m-pill svg { width: 15px; height: 15px; flex: none; }
+    .m-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-pill-text b { color: var(--text); font-weight: 600; }
+    .m-tune {
+      position: relative;
+      flex: none;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .m-tune svg { width: 17px; height: 17px; }
+    .m-dot { display: none; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .app:has(#filter:not(:placeholder-shown)) .m-dot { display: block; }
+
+    .m-fchip.on {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px 4px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      flex: none;
+    }
+    .m-fchip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-fchip-text b { color: var(--text); font-weight: 600; }
+    .m-fchip-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; background: none; border: none; color: var(--muted); cursor: pointer; }
+    .m-fchip-x svg { width: 13px; height: 13px; }
+
+    .m-scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .m-open .m-scrim { opacity: 1; pointer-events: auto; }
+
+    header {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      max-height: 92dvh;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 6px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.6);
+      transform: translateY(105%);
+      visibility: hidden;
+      transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
+    .m-open header { transform: none; visibility: visible; transition: transform 0.25s ease, visibility 0s; }
+    header .brand-wrap, header .spacer { display: none; }
+    .m-sheet-head {
+      display: flex;
+      grid-column: 1 / -1;
+      order: 0;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+      min-height: 40px;
+    }
+    .m-sheet-head button { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--muted); cursor: pointer; }
+    .m-sheet-head svg { width: 15px; height: 15px; }
+
+    header .field { min-width: 0; }
+    .f-inst { order: 1; grid-column: span 2; }
+    .f-channel { order: 2; }
+    .f-user { order: 3; }
+    .f-view { order: 4; grid-column: span 2; }
+    #dayField { order: 5; grid-column: span 2; }
+    #monthField { order: 6; }
+    #yearField { order: 7; grid-column: span 2; }
+    #monthField:not(.hidden-field) ~ #yearField { grid-column: span 1; }
+    .f-sort { order: 8; }
+    .f-filter { order: 9; }
+    .f-load { order: 10; grid-column: span 2; }
+    .f-load label { display: none; }
+
+    input, select { font-size: 16px; }
+    input::placeholder { font-size: 14px; }
+    input#channel, input#username, input#day, input#year, #filter, select#month { width: 100%; }
+    .input-wrap, .select-wrap, .instance-picker { width: 100%; }
+    .instance-picker-btn { width: 100%; font-size: 14px; }
+    .instance-picker-menu {
+      position: static;
+      width: 100%;
+      margin-top: 6px;
+      max-height: 260px;
+      box-shadow: none;
+    }
+    .instance-option { padding: 11px 12px; font-size: 14px; }
+    .auto-option-title { font-size: 14px; }
+    .auto-option-sub { font-size: 11.5px; }
+    .channel-error { position: static; max-width: none; margin-top: 4px; }
+    .seg-group { width: 100%; }
+    .seg-btn { flex: 1; font-size: 14px; }
+    .field > button.toggle-btn { width: 100%; font-size: 13px; }
+    #loadBtn { width: 100%; height: 44px; font-size: 14px; letter-spacing: 0.04em; border-radius: 8px; }
+
+    #autoSwitchNote { padding: 6px 14px; }
+    #cors-banner { padding: 10px 14px; }
+
+    .status-bar.visible {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px 8px;
+      padding: 8px 14px 9px;
+    }
+    .status-bar .pulse-live { grid-column: 1; grid-row: 1; }
+    #statusText { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cancelBtn { grid-column: 3; grid-row: 1; height: 30px; padding: 0 14px; border-radius: 6px; background: rgba(255, 92, 92, 0.12); color: var(--error); border: 1px solid var(--error); }
+    #cancelBtn:hover:not(:disabled) { background: rgba(255, 92, 92, 0.2); }
+    .status-bar .progress-track { grid-column: 1 / 3; grid-row: 2; max-width: none; }
+    .status-bar .progress-pct { grid-column: 3; grid-row: 2; text-align: right; min-width: 0; }
+
+    main { padding-bottom: 16px; }
+    .empty-state { padding: 24px 20px; }
+    .m-start-btn {
+      display: block;
+      width: 100%;
+      height: 46px;
+      margin-top: 20px;
+      padding: 0;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .month-box-header { gap: 8px; align-items: center; min-height: 46px; padding: 0 6px 0 14px; }
+    .month-box-left { display: contents; }
+    .month-box-left > span:not(.chevron) { font-size: 14px; }
+    .month-box-meta { margin-left: auto; order: 2; }
+    .month-box-left > .row-link-btn { order: 3; }
+    .day-header { gap: 8px; align-items: center; min-height: 44px; padding: 0 6px 0 14px; font-size: 12px; }
+    .day-header-left { display: contents; }
+    .day-header .date { font-size: 14px; }
+    .day-header > .meta { margin-left: auto; order: 2; }
+    .day-header-left > .row-link-btn { order: 3; }
+    .row-link-btn { padding: 9px; border-radius: 6px; opacity: 1; }
+    .row-link-btn svg { width: 16px; height: 16px; }
+    .day-empty-note, .day-error-note { padding: 8px 14px 14px; }
+
+    .log-lines { font-size: 11px; line-height: 1.5; padding: 10px 14px; }
+    @supports (text-indent: -2ch each-line) {
+      .log-lines { padding-left: calc(14px + 2ch); text-indent: -2ch each-line; }
+    }
+
+    .row-menu { min-width: 210px; }
+    .row-menu button { font-size: 14px; padding: 11px 12px; gap: 11px; }
+    .row-menu svg { width: 16px; height: 16px; }
+
+    .split-pane { position: fixed; inset: 0; z-index: 30; }
+    .split-head { justify-content: flex-start; gap: 6px; padding: 0 12px 0 6px; min-height: 52px; }
+    .split-close { order: -1; padding: 10px; border-radius: 6px; }
+    .split-close svg { display: none; }
+    .split-close::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      margin-left: 4px;
+      border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .split-title { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .split-date { font-size: 14px; }
+    .split-meta { font-size: 11px; }
+
+    footer { padding: 8px 14px; justify-content: center; text-align: center; }
+    .app:has(#bgToggle) #summaryWrap { display: none; }
+    .app:not(:has(#bgToggle)) .footer-disclaimer { display: none; }
+    .footer-disclaimer { display: block; line-height: 1.7; }
+    .footer-disclaimer .dot:first-of-type { display: block; height: 0; overflow: hidden; font-size: 0; }
+    .footer-github { vertical-align: middle; }
+
+    .confirm-box { padding: 22px 20px; }
+    .confirm-box .btn-group button { flex: 1; padding: 12px 18px; }
+  }
+
   #aurora-bg {
     position: fixed;
     inset: 0;
@@ -813,13 +1056,21 @@
 <canvas id="aurora-bg" aria-hidden="true"></canvas>
 <pre id="rawView"></pre>
 <div class="app">
+  <div class="m-bar">
+    <div class="m-logo" id="mLogo" title="Back to the start page"><span class="accent">Omni</span>Logs</div>
+    <button type="button" class="m-pill" id="mPill" title="Open search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
+    <button type="button" class="m-tune" id="mTune" title="Search options" aria-label="Search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="m-dot"></span></button>
+  </div>
+  <div class="m-fchip" id="mFchip"><span class="m-fchip-text" id="mFchipText"></span><button type="button" class="m-fchip-x" id="mFchipX" title="Clear filter" aria-label="Clear filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="m-scrim" id="mScrim"></div>
   <header>
+    <div class="m-sheet-head"><span>Search options</span><button type="button" id="mSheetClose" title="Close" aria-label="Close search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="brand-wrap" id="brandWrap" title="Back to the start page">
       <div class="brand"><span class="accent">Omni</span>Logs</div>
       <div class="subtitle"><span class="bracket">[</span> Ultimate Twitch Logs Tool <span class="bracket">]</span></div>
     </div>
 
-    <div class="field">
+    <div class="field f-inst">
       <label>Instance</label>
       <div class="instance-picker" id="instancePicker">
         <button type="button" class="instance-picker-btn" id="instanceBtn" title="Pick an instance">
@@ -832,7 +1083,7 @@
       </div>
     </div>
 
-    <div class="field">
+    <div class="field f-channel">
       <label for="channel">Channel (required)</label>
       <div class="input-wrap">
         <input id="channel" type="text" title="Enter a channel name or ID" placeholder="channel or id:123" spellcheck="false" autocomplete="off">
@@ -841,7 +1092,7 @@
       <div class="channel-error" id="channelError"></div>
     </div>
 
-    <div class="field">
+    <div class="field f-user">
       <label for="username">User (optional)</label>
       <div class="input-wrap">
         <input id="username" type="text" title="Narrow the results to one chatter" placeholder="username or id:123" spellcheck="false" autocomplete="off">
@@ -849,7 +1100,7 @@
       </div>
     </div>
 
-    <div class="field">
+    <div class="field f-view">
       <label>View</label>
       <div class="seg-group" id="viewSeg">
         <button class="seg-btn active" data-view="day" title="View a single day">Day</button>
@@ -876,21 +1127,21 @@
       <input id="year" type="number" min="2015" max="2100">
     </div>
 
-    <div class="field">
+    <div class="field f-sort">
       <label>Sort</label>
       <button class="secondary toggle-btn" id="reverseBtn" type="button" title="Switch between newest and oldest first">
         <span class="arrow" id="reverseArrow">&uarr;</span><span id="reverseLabel">Newest to Oldest</span>
       </button>
     </div>
 
-    <div class="field">
+    <div class="field f-load">
       <label>&nbsp;</label>
       <button class="primary" id="loadBtn" title="Load logs for the selected dates">LOAD</button>
     </div>
 
     <div class="spacer"></div>
 
-    <div class="field">
+    <div class="field f-filter">
       <label for="filter">Filter</label>
       <div class="input-wrap">
         <input id="filter" type="text" title="Search within the loaded logs" placeholder="Filter logs..." spellcheck="false" autocomplete="off">
@@ -1885,6 +2136,7 @@
         <label for="bgToggle">Animated background</label>
         <button type="button" class="bg-switch" id="bgToggle" role="switch"></button>
       </div>
+      <button type="button" class="m-start-btn" id="mStart">Start searching</button>
     </div>
   `;
   showEmptyState(welcomeText);
@@ -3863,6 +4115,119 @@
     return { list, isFuture: isFutureYear, label, inProgressNote };
   }
 
+})();
+</script>
+<script>
+(function () {
+  const app = document.querySelector('.app');
+  const mq = window.matchMedia('(max-width: 720px)');
+  const main = document.getElementById('main');
+  const pillText = document.getElementById('mPillText');
+  const fchip = document.getElementById('mFchip');
+  const fchipText = document.getElementById('mFchipText');
+  const filterInput = document.getElementById('filter');
+  const channelInput = document.getElementById('channel');
+  const usernameInput = document.getElementById('username');
+  const dayInput = document.getElementById('day');
+  const monthSelect = document.getElementById('month');
+  const yearInput = document.getElementById('year');
+  const viewSeg = document.getElementById('viewSeg');
+  const loadBtn = document.getElementById('loadBtn');
+  const channelError = document.getElementById('channelError');
+  const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let pendingLoad = 0;
+  let lastPill = null;
+  let lastChip = null;
+
+  function openSheet() { app.classList.add('m-open'); }
+  function closeSheet() { app.classList.remove('m-open'); }
+
+  function periodLabel() {
+    const view = viewSeg.querySelector('.seg-btn.active');
+    const v = view ? view.dataset.view : 'day';
+    if (v === 'year') return ['Year', yearInput.value];
+    if (v === 'month') {
+      const m = parseInt(monthSelect.value, 10);
+      return ['Month', (SHORT[m - 1] || '') + ' ' + yearInput.value];
+    }
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayInput.value);
+    return ['Day', mt ? SHORT[parseInt(mt[2], 10) - 1] + ' ' + parseInt(mt[3], 10) + ', ' + mt[1] : dayInput.value];
+  }
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  function sync() {
+    const start = !!document.getElementById('bgToggle');
+    const chan = channelInput.value.trim();
+    let html = 'Search logs';
+    if (!start && chan) {
+      const pl = periodLabel();
+      const user = usernameInput.value.trim();
+      html = '<b>' + esc(chan) + '</b>' + (user ? ' &middot; ' + esc(user) : '') + ' &middot; ' + pl[0] + ' &middot; ' + esc(pl[1]);
+    }
+    if (html !== lastPill) { pillText.innerHTML = html; lastPill = html; }
+    const q = filterInput.value.trim();
+    const chip = !start && q ? q : '';
+    if (chip !== lastChip) {
+      lastChip = chip;
+      fchip.classList.toggle('on', !!chip);
+      fchipText.innerHTML = chip ? 'Filter: <b>' + esc(chip) + '</b>' : '';
+    }
+  }
+  const later = () => setTimeout(sync, 0);
+
+  document.getElementById('mPill').addEventListener('click', openSheet);
+  document.getElementById('mTune').addEventListener('click', openSheet);
+  document.getElementById('mSheetClose').addEventListener('click', closeSheet);
+  document.getElementById('mScrim').addEventListener('click', closeSheet);
+  document.getElementById('mLogo').addEventListener('click', () => {
+    document.getElementById('brandWrap').click();
+    closeSheet();
+    later();
+  });
+  document.getElementById('mFchipX').addEventListener('click', () => {
+    filterInput.value = '';
+    filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+    sync();
+  });
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('#mStart')) openSheet();
+  });
+
+  function channelErrorShown() {
+    return channelInput.classList.contains('error') || (channelError.style.display && channelError.style.display !== 'none');
+  }
+  loadBtn.addEventListener('click', () => {
+    if (!mq.matches || !channelInput.value.trim() || channelErrorShown()) return;
+    pendingLoad = Date.now();
+    closeSheet();
+  });
+  filterInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && mq.matches) { filterInput.blur(); closeSheet(); }
+  });
+  new MutationObserver(() => {
+    if (!mq.matches || !pendingLoad) return;
+    if (Date.now() - pendingLoad > 15000) { pendingLoad = 0; return; }
+    if (channelErrorShown()) { pendingLoad = 0; openSheet(); }
+  }).observe(channelError, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(() => {
+    if (!mq.matches || !pendingLoad) return;
+    if (Date.now() - pendingLoad > 15000) { pendingLoad = 0; return; }
+    const note = main.querySelector('.empty-state');
+    if (note && /^Fix the channel name above/.test(note.textContent.trim())) { pendingLoad = 0; openSheet(); }
+  }).observe(main, { childList: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !app.classList.contains('m-open')) return;
+    const menu = document.getElementById('instanceMenu');
+    if (menu && menu.classList.contains('open')) return;
+    closeSheet();
+  });
+  mq.addEventListener('change', () => { if (!mq.matches) closeSheet(); });
+
+  ['input', 'change', 'click'].forEach(t => document.querySelector('header').addEventListener(t, later));
+  filterInput.addEventListener('input', sync);
+  new MutationObserver(later).observe(main, { childList: true });
+  new MutationObserver(later).observe(document.getElementById('summaryText'), { childList: true, characterData: true, subtree: true });
+  sync();
 })();
 </script>
 <script>
