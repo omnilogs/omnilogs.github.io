@@ -11,15 +11,15 @@
 </style>
 <script>
 (function () {
-  var m = /^(.*?)\/(channel|channelid)\/([^\/]+)(?:\/(user|userid)\/([^\/]+))?\/(\d{4})\/(\d{1,2})\/(\d{1,2})\/?$/.exec(location.pathname);
+  var m = /^(.*?)\/(channel|channelid)\/([^\/]+)(?:\/(user|userid)\/([^\/]+))?\/(\d{4})\/(\d{1,2})(?:\/(\d{1,2}))?\/?$/.exec(location.pathname);
   if (!m) return;
   function pad(n) { return ('0' + n).slice(-2); }
   function name(kind, v) { v = decodeURIComponent(v); return /id$/.test(kind) ? 'id:' + v : v; }
   var p = new URLSearchParams();
   p.set('channel', name(m[2], m[3]));
   if (m[4]) p.set('username', name(m[4], m[5]));
-  p.set('view', 'day');
-  p.set('date', m[6] + '-' + pad(m[7]) + '-' + pad(m[8]));
+  p.set('view', m[8] ? 'day' : 'month');
+  p.set('date', m[6] + '-' + pad(m[7]) + (m[8] ? '-' + pad(m[8]) : ''));
   location.replace(m[1] + '/?' + p.toString());
 })();
 </script>
