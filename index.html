@@ -30,7 +30,7 @@
   var channel = p.get('channel') || '';
   var user = p.get('username') || '';
   var d = (p.get('date') || '').split('-');
-  var path = seg(channel, 'channel') + (user ? '/' + seg(user, 'user') : '') + '/' + d[0] + '/' + parseInt(d[1], 10) + '/' + parseInt(d[2], 10);
+  var path = seg(channel, 'channel') + (user ? '/' + seg(user, 'user') : '') + '/' + d[0] + '/' + parseInt(d[1], 10) + (d.length > 2 ? '/' + parseInt(d[2], 10) : '');
   try { history.replaceState(null, '', new URL('./', location.href).pathname + path); } catch (e) {}
   document.title = channel + ' ' + (p.get('date') || '');
   window.__omniRawText = text;
@@ -568,6 +568,7 @@
     border-bottom: 1px solid var(--border);
   }
   .month-box-header:hover { background: #202029; }
+  .month-box-header.split-active { background: #1f1a2c; }
   .month-box-left { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: var(--accent); }
   .month-box-meta { font-size: 11px; color: var(--muted); font-weight: 400; }
   .month-box-body { }
@@ -1611,13 +1612,12 @@
   let rowMenuTimer = null;
   let splitKey = null;
 
-  function itemKey(item) { return item.year * 10000 + item.month * 100 + item.day; }
+  function itemKey(item) { return item.year * 10000 + item.month * 100 + (item.day || 0); }
 
-  function findDayIndex(item) {
+  function findItemIndex(item) {
     const key = itemKey(item);
     for (let i = 0; i < dateList.length; i++) {
-      const it = dateList[i];
-      if (it.day !== null && it.day !== undefined && itemKey(it) === key) return i;
+      if (itemKey(dateList[i]) === key) return i;
     }
     return -1;
   }
@@ -1675,7 +1675,7 @@
     if (!rowMenu.hidden && rowMenuBtn === btn) { closeRowMenu(); return; }
     closeRowMenu();
     resetRowMenuCopy();
-    const idx = findDayIndex(item);
+    const idx = findItemIndex(item);
     const hasLogs = idx >= 0 && !!dayResults[idx] && dayResults[idx].status === 'ok';
     rowMenuSplit.hidden = !withSplit;
     rowMenuRaw.disabled = !hasLogs;
@@ -1699,7 +1699,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'row-link-btn row-menu-btn';
-    btn.title = 'Open this day or copy its link';
+    btn.title = item.day === null || item.day === undefined ? 'Open this month or copy its link' : 'Open this day or copy its link';
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
     btn.appendChild(dotsIconTemplate.content.cloneNode(true));
@@ -1717,7 +1717,7 @@
     const act = b.dataset.act;
     if (act === 'raw') {
       closeRowMenu();
-      const idx = findDayIndex(item);
+      const idx = findItemIndex(item);
       const result = idx >= 0 ? dayResults[idx] : null;
       if (result && result.status === 'ok') openRawLogs(item, result);
     } else if (act === 'split') {
@@ -1756,8 +1756,13 @@
       const slot = slotEls[i];
       const item = dateList[i];
       if (!slot || !item) continue;
-      slot.header.classList.toggle('split-active', splitKey !== null && item.day !== null && item.day !== undefined && itemKey(item) === splitKey);
+      slot.header.classList.toggle('split-active', splitKey !== null && itemKey(item) === splitKey);
     }
+    monthGroups.forEach(group => {
+      if (!group) return;
+      const item = currentUserMode && group.indices.length === 1 ? dateList[group.indices[0]] : null;
+      group.el.firstElementChild.classList.toggle('split-active', !!item && splitKey !== null && itemKey(item) === splitKey);
+    });
   }
   function closeSplit() {
     if (splitKey === null) return;
@@ -1770,8 +1775,7 @@
     if (splitKey === null) return;
     let idx = -1;
     for (let i = 0; i < dateList.length; i++) {
-      const it = dateList[i];
-      if (it.day !== null && it.day !== undefined && itemKey(it) === splitKey) { idx = i; break; }
+      if (itemKey(dateList[i]) === splitKey) { idx = i; break; }
     }
     const result = idx >= 0 ? dayResults[idx] : null;
     if (!result || result.status !== 'ok') { closeSplit(); return; }
@@ -2641,8 +2645,9 @@
     dateSpan.innerHTML = `<span class="date">${labelForItem(item)}</span>`;
     left.appendChild(dateSpan);
     const isDayItem = item.day !== null && item.day !== undefined;
-    left.appendChild(isDayItem ? createRowMenuBtn(item, collapsedMode || currentView !== 'day') : createRowLinkBtn(item));
-    if (isDayItem && splitKey !== null && itemKey(item) === splitKey) header.classList.add('split-active');
+    if (isDayItem || currentUserMode) left.appendChild(createRowMenuBtn(item, !isDayItem || collapsedMode || currentView !== 'day'));
+    else left.appendChild(createRowLinkBtn(item));
+    if (splitKey !== null && itemKey(item) === splitKey) header.classList.add('split-active');
 
     const right = document.createElement('span');
     right.className = 'meta';
@@ -2811,7 +2816,9 @@
     title.textContent = `${MONTHS[g.month - 1]} ${g.year}`;
     left.appendChild(chevron);
     left.appendChild(title);
-    left.appendChild(createRowLinkBtn({ year: g.year, month: g.month, day: null }));
+    const monthItem = { year: g.year, month: g.month, day: null };
+    left.appendChild(currentUserMode ? createRowMenuBtn(monthItem, true) : createRowLinkBtn(monthItem));
+    if (currentUserMode && splitKey !== null && itemKey(monthItem) === splitKey) header.classList.add('split-active');
 
     const right = document.createElement('span');
     right.className = 'month-box-meta';
