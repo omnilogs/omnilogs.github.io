@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniLogs</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b0f; color: #8b8b96; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 14px; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; }
+  a { color: #9146ff; }
+</style>
+<script>
+(function () {
+  var m = /^(.*?)\/(channel|channelid)\/([^\/]+)(?:\/(user|userid)\/([^\/]+))?\/(\d{4})\/(\d{1,2})\/(\d{1,2})\/?$/.exec(location.pathname);
+  if (!m) return;
+  function pad(n) { return ('0' + n).slice(-2); }
+  function name(kind, v) { v = decodeURIComponent(v); return /id$/.test(kind) ? 'id:' + v : v; }
+  var p = new URLSearchParams();
+  p.set('channel', name(m[2], m[3]));
+  if (m[4]) p.set('username', name(m[4], m[5]));
+  p.set('view', 'day');
+  p.set('date', m[6] + '-' + pad(m[7]) + '-' + pad(m[8]));
+  location.replace(m[1] + '/?' + p.toString());
+})();
+</script>
+</head>
+<body>
+<div>Page not found. <a href="/">Back to OmniLogs</a></div>
+</body>
+</html>
