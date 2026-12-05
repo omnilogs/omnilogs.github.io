@@ -3,12 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>try{if(localStorage.getItem('omnilogs-bg')==='plain')document.documentElement.classList.add('bg-plain')}catch(e){}</script>
 <title>OmniLogs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://logs.zonian.dev" crossorigin>
 <link rel="dns-prefetch" href="https://logs.zonian.dev">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var p = new URLSearchParams(location.search);
+  var token = p.get('raw');
+  if (token === null) return;
+  var text = null;
+  try { if (window.opener && window.opener.__omniRaw) text = window.opener.__omniRaw(token); } catch (e) {}
+  p.delete('raw');
+  var rest = p.toString();
+  if (typeof text !== 'string') {
+    try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) {}
+    return;
+  }
+  function seg(v, kind) {
+    var m = /^id:\s*(\d+)$/i.exec(v);
+    return m ? kind + 'id/' + m[1] : kind + '/' + encodeURIComponent(v);
+  }
+  var channel = p.get('channel') || '';
+  var user = p.get('username') || '';
+  var d = (p.get('date') || '').split('-');
+  var path = seg(channel, 'channel') + (user ? '/' + seg(user, 'user') : '') + '/' + d[0] + '/' + parseInt(d[1], 10) + '/' + parseInt(d[2], 10);
+  try { history.replaceState(null, '', new URL('./', location.href).pathname + path); } catch (e) {}
+  document.title = channel + ' ' + (p.get('date') || '');
+  window.__omniRawText = text;
+  document.documentElement.classList.add('raw-mode');
+  var fonts = document.querySelector('link[rel="stylesheet"]');
+  if (fonts) fonts.remove();
+})();
+</script>
 <style>
   :root {
     --bg: #0b0b0f;
@@ -21,6 +51,7 @@
     --accent-dim: #4c2a8f;
     --error: #ff5c5c;
     --ok: #3ddc84;
+    --ctl-h: 34px;
   }
 
   * { box-sizing: border-box; }
@@ -92,6 +123,8 @@
   .field { display: flex; flex-direction: column; gap: 3px; position: relative; }
   .field label {
     font-size: 10px;
+    line-height: 12px;
+    height: 12px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--muted);
@@ -113,6 +146,12 @@
     font-family: inherit;
     transition: border-color 0.15s ease;
   }
+  .field > input,
+  .field > button,
+  .field > .seg-group,
+  .input-wrap input,
+  .select-wrap select,
+  .instance-picker-btn { height: var(--ctl-h); }
   input#channel.checking { border-color: var(--muted); }
   input#channel.error { border-color: var(--error); }
   input#channel.error:focus { border-color: var(--error); }
@@ -269,7 +308,7 @@
     color: white;
     font-weight: 600;
     cursor: pointer;
-    padding: 8px 16px;
+    padding: 0 16px;
     transition: background 0.15s ease;
   }
   button.primary:hover:not(:disabled) { background: #7d38e0; }
@@ -307,6 +346,39 @@
   .row-link-btn:hover { opacity: 1; color: var(--text); background: var(--panel-2); border-color: var(--border); }
   .row-link-btn.link-ok { color: var(--ok); opacity: 1; }
   .row-link-btn.link-fail { color: var(--error); opacity: 1; }
+  .row-menu-btn[aria-expanded="true"] { opacity: 1; color: var(--text); background: var(--panel-2); border-color: var(--border); }
+
+  .row-menu {
+    position: fixed;
+    z-index: 60;
+    min-width: 190px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  .row-menu[hidden] { display: none; }
+  .row-menu button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .row-menu button[hidden] { display: none; }
+  .row-menu button:hover, .row-menu button:focus-visible { background: var(--panel); }
+  .row-menu button:disabled { opacity: 0.45; cursor: default; background: none; }
+  .row-menu svg { width: 13px; height: 13px; flex: none; color: var(--muted); }
+  .row-menu button.link-ok svg { color: var(--ok); }
+  .row-menu button.link-fail svg { color: var(--error); }
 
   .seg-group { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
   .seg-btn {
@@ -391,7 +463,50 @@
   #cancelBtn:hover:not(:disabled) { background: #e04a4a; }
   #cancelBtn:disabled { opacity: 0.6; cursor: default; }
 
-  main { flex: 1; overflow-y: auto; padding: 0 0 60px 0; }
+  .work { flex: 1; display: flex; min-height: 0; position: relative; }
+  main { flex: 1; min-width: 0; overflow-y: auto; padding: 0 0 60px 0; }
+
+  .split-pane {
+    flex: 0 0 44%;
+    max-width: 760px;
+    min-width: 320px;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+  }
+  .split-pane[hidden] { display: none; }
+  .split-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px 7px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .split-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .split-date { color: var(--text); font-weight: 600; white-space: nowrap; }
+  .split-meta { color: var(--ok); white-space: nowrap; }
+  .split-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 3px;
+    color: var(--muted);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .split-close svg { width: 14px; height: 14px; display: block; }
+  .split-close:hover { color: var(--text); background: var(--panel-2); border-color: var(--border); }
+  .split-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
+  @media (max-width: 720px) {
+    .split-pane { position: absolute; inset: 0; flex: none; max-width: none; min-width: 0; z-index: 20; background: var(--bg); border-left: none; }
+  }
 
   .empty-state {
     display: flex;
@@ -484,6 +599,7 @@
     z-index: 5;
   }
   .day-header-left { display: flex; align-items: center; gap: 6px; }
+  .day-header.split-active { background: #1f1a2c; }
   .day-header.expandable { cursor: pointer; }
   .day-header.expandable:hover { background: #1a1a22; }
   .day-header .date { color: var(--text); font-weight: 600; }
@@ -624,6 +740,63 @@
   }
   .confirm-box .btn-group .btn-cancel:hover { color: var(--text); }
 
+  .bg-plain #aurora-bg { display: none; }
+
+  #rawView { display: none; }
+  .raw-mode .app, .raw-mode #aurora-bg, .raw-mode .confirm-overlay, .raw-mode .row-menu { display: none !important; }
+  html.raw-mode, .raw-mode body { height: auto; }
+  .raw-mode #rawView {
+    display: block;
+    margin: 0;
+    padding: 12px 16px;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .bg-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+  }
+  .bg-row:hover, .bg-row:focus-within { opacity: 1; }
+  .bg-row label { cursor: pointer; user-select: none; }
+  button.bg-switch {
+    position: relative;
+    flex: none;
+    width: 26px;
+    height: 15px;
+    padding: 0;
+    border-radius: 999px;
+    background: #2a2a35;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  button.bg-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #9a9aa6;
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  html:not(.bg-plain) button.bg-switch { background: var(--accent-dim); border-color: rgba(145, 70, 255, 0.7); }
+  html:not(.bg-plain) button.bg-switch::after { transform: translateX(11px); background: #fff; }
+  button.bg-switch:focus-visible { border-color: var(--accent); }
+
   #aurora-bg {
     position: fixed;
     inset: 0;
@@ -637,6 +810,7 @@
 </head>
 <body>
 <canvas id="aurora-bg" aria-hidden="true"></canvas>
+<pre id="rawView"></pre>
 <div class="app">
   <header>
     <div class="brand-wrap" id="brandWrap" title="Back to the start page">
@@ -739,7 +913,22 @@
     <button id="cancelBtn" style="display:none;" title="Cancel loading">Cancel</button>
   </div>
 
-  <main id="main"></main>
+  <div class="work" id="work">
+    <main id="main"></main>
+    <aside class="split-pane" id="splitPane" aria-label="Day in split view" hidden>
+      <div class="split-head">
+        <div class="split-title"><span class="split-date" id="splitDate"></span><span class="split-meta" id="splitMeta"></span></div>
+        <button type="button" class="split-close" id="splitClose" title="Close split view" aria-label="Close split view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="split-body" id="splitBody"></div>
+    </aside>
+  </div>
+
+  <div class="row-menu" id="rowMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="copy"><span class="mi-icon"></span><span class="mi-label">Copy link</span></button>
+    <button type="button" role="menuitem" data-act="split"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg><span>Open in split view</span></button>
+    <button type="button" role="menuitem" data-act="raw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>Open raw logs</span></button>
+  </div>
 
   <footer>
     <span id="summaryWrap">
@@ -768,6 +957,10 @@
 
 <script>
 (function () {
+  if (document.documentElement.classList.contains('raw-mode')) {
+    document.getElementById('rawView').textContent = window.__omniRawText;
+    return;
+  }
   const HEALTH_URL = 'https://logs.zonian.dev/health';
   const NO_INSTANCES_MESSAGE = 'No instances are available right now. Reload the page to try again.';
 
@@ -1378,6 +1571,7 @@
   const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
   const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
+  const ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>';
   const linkIconTemplate = document.createElement('template');
   linkIconTemplate.innerHTML = ICON_LINK;
   function createRowLinkBtn(item) {
@@ -1399,6 +1593,215 @@
     });
     return btn;
   }
+
+  const dotsIconTemplate = document.createElement('template');
+  dotsIconTemplate.innerHTML = ICON_DOTS;
+  const rowMenu = document.getElementById('rowMenu');
+  const rowMenuRaw = rowMenu.querySelector('[data-act="raw"]');
+  const rowMenuSplit = rowMenu.querySelector('[data-act="split"]');
+  const rowMenuCopy = rowMenu.querySelector('[data-act="copy"]');
+  const rowMenuCopyIcon = rowMenuCopy.querySelector('.mi-icon');
+  const rowMenuCopyLabel = rowMenuCopy.querySelector('.mi-label');
+  const splitPane = document.getElementById('splitPane');
+  const splitDate = document.getElementById('splitDate');
+  const splitMeta = document.getElementById('splitMeta');
+  const splitBody = document.getElementById('splitBody');
+  let rowMenuItem = null;
+  let rowMenuBtn = null;
+  let rowMenuTimer = null;
+  let splitKey = null;
+
+  function itemKey(item) { return item.year * 10000 + item.month * 100 + item.day; }
+
+  function findDayIndex(item) {
+    const key = itemKey(item);
+    for (let i = 0; i < dateList.length; i++) {
+      const it = dateList[i];
+      if (it.day !== null && it.day !== undefined && itemKey(it) === key) return i;
+    }
+    return -1;
+  }
+
+  const rawEntries = new Map();
+  let rawSeq = 0;
+  window.__omniRaw = (token) => {
+    const make = rawEntries.get(token);
+    return make ? make() : null;
+  };
+  function openRawLogs(item, result) {
+    if (location.protocol === 'file:') {
+      window.open(dayTextUrl(result), '_blank');
+      return;
+    }
+    const token = (++rawSeq) + '-' + Date.now().toString(36);
+    const rev = reverseOrder;
+    rawEntries.set(token, () => (rev ? result.lines.slice().reverse() : result.lines).join('\n') + '\n');
+    if (rawEntries.size > 30) rawEntries.delete(rawEntries.keys().next().value);
+    const url = new URL(buildShareUrl(item));
+    url.searchParams.set('raw', token);
+    window.open(url.toString(), '_blank');
+  }
+
+  const dayTextUrls = new WeakMap();
+  function dayTextUrl(result) {
+    let urls = dayTextUrls.get(result);
+    if (!urls) { urls = {}; dayTextUrls.set(result, urls); }
+    const k = reverseOrder ? 'r' : 'f';
+    if (!urls[k]) {
+      const lines = reverseOrder ? result.lines.slice().reverse() : result.lines;
+      urls[k] = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
+    }
+    return urls[k];
+  }
+
+  function resetRowMenuCopy() {
+    clearTimeout(rowMenuTimer);
+    rowMenuCopy.classList.remove('link-ok', 'link-fail');
+    rowMenuCopyIcon.innerHTML = ICON_LINK;
+    rowMenuCopyLabel.textContent = 'Copy link';
+  }
+  function closeRowMenu(refocus) {
+    if (rowMenu.hidden) return;
+    clearTimeout(rowMenuTimer);
+    rowMenu.hidden = true;
+    if (rowMenuBtn) {
+      rowMenuBtn.setAttribute('aria-expanded', 'false');
+      if (refocus) rowMenuBtn.focus();
+    }
+    rowMenuItem = null;
+    rowMenuBtn = null;
+  }
+  function openRowMenu(btn, item, withSplit) {
+    if (!rowMenu.hidden && rowMenuBtn === btn) { closeRowMenu(); return; }
+    closeRowMenu();
+    resetRowMenuCopy();
+    const idx = findDayIndex(item);
+    const hasLogs = idx >= 0 && !!dayResults[idx] && dayResults[idx].status === 'ok';
+    rowMenuSplit.hidden = !withSplit;
+    rowMenuRaw.disabled = !hasLogs;
+    rowMenuSplit.disabled = !hasLogs;
+    rowMenuItem = item;
+    rowMenuBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    rowMenu.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const mw = rowMenu.offsetWidth;
+    const mh = rowMenu.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+    let top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    rowMenu.style.left = left + 'px';
+    rowMenu.style.top = top + 'px';
+    rowMenu.querySelector('button:not([hidden]):not(:disabled)').focus();
+  }
+
+  function createRowMenuBtn(item, withSplit) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-link-btn row-menu-btn';
+    btn.title = 'Open this day or copy its link';
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.appendChild(dotsIconTemplate.content.cloneNode(true));
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openRowMenu(btn, item, withSplit);
+    });
+    return btn;
+  }
+
+  rowMenu.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || !rowMenuItem) return;
+    const item = rowMenuItem;
+    const act = b.dataset.act;
+    if (act === 'raw') {
+      closeRowMenu();
+      const idx = findDayIndex(item);
+      const result = idx >= 0 ? dayResults[idx] : null;
+      if (result && result.status === 'ok') openRawLogs(item, result);
+    } else if (act === 'split') {
+      closeRowMenu();
+      openSplit(item);
+    } else if (act === 'copy') {
+      const ok = await copyTextToClipboard(buildShareUrl(item));
+      if (rowMenuItem !== item) return;
+      rowMenuCopy.classList.add(ok ? 'link-ok' : 'link-fail');
+      rowMenuCopyIcon.innerHTML = ok ? ICON_CHECK : ICON_X;
+      rowMenuCopyLabel.textContent = ok ? 'Link copied' : 'Could not copy';
+      clearTimeout(rowMenuTimer);
+      rowMenuTimer = setTimeout(() => closeRowMenu(true), 900);
+    }
+  });
+  rowMenu.addEventListener('keydown', (e) => {
+    const btns = Array.from(rowMenu.querySelectorAll('button:not([hidden]):not(:disabled)'));
+    const i = btns.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); btns[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); btns[btns.length - 1].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRowMenu(true); }
+    else if (e.key === 'Tab') closeRowMenu();
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (rowMenu.hidden || rowMenu.contains(e.target) || (rowMenuBtn && rowMenuBtn.contains(e.target))) return;
+    closeRowMenu();
+  });
+  window.addEventListener('scroll', () => closeRowMenu(), true);
+  window.addEventListener('resize', () => closeRowMenu());
+  window.addEventListener('blur', () => closeRowMenu());
+
+  function markSplitRows() {
+    for (let i = 0; i < slotEls.length; i++) {
+      const slot = slotEls[i];
+      const item = dateList[i];
+      if (!slot || !item) continue;
+      slot.header.classList.toggle('split-active', splitKey !== null && item.day !== null && item.day !== undefined && itemKey(item) === splitKey);
+    }
+  }
+  function closeSplit() {
+    if (splitKey === null) return;
+    splitKey = null;
+    splitPane.hidden = true;
+    splitBody.textContent = '';
+    markSplitRows();
+  }
+  function refreshSplit() {
+    if (splitKey === null) return;
+    let idx = -1;
+    for (let i = 0; i < dateList.length; i++) {
+      const it = dateList[i];
+      if (it.day !== null && it.day !== undefined && itemKey(it) === splitKey) { idx = i; break; }
+    }
+    const result = idx >= 0 ? dayResults[idx] : null;
+    if (!result || result.status !== 'ok') { closeSplit(); return; }
+    const q = filterInput.value.trim();
+    splitBody.textContent = '';
+    const shown = renderDayBody(splitBody, result.lines, q);
+    if (q && shown === 0) {
+      const note = document.createElement('div');
+      note.className = 'day-empty-note';
+      note.textContent = 'No lines match your filter.';
+      splitBody.appendChild(note);
+    }
+    splitDate.textContent = labelForItem(dateList[idx]);
+    splitMeta.textContent = q ? `${shown} of ${plural(result.lines.length, 'line')}` : plural(result.lines.length, 'line');
+  }
+  function openSplit(item) {
+    splitKey = itemKey(item);
+    splitPane.hidden = false;
+    refreshSplit();
+    splitBody.scrollTop = 0;
+    markSplitRows();
+  }
+  document.getElementById('splitClose').addEventListener('click', closeSplit);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || splitKey === null || !rowMenu.hidden) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+    if (confirmOverlay.classList.contains('visible')) return;
+    closeSplit();
+  });
 
   function fetchWithTimeout(url, ms, abortSignal, init) {
     const controller = new AbortController();
@@ -1427,8 +1830,31 @@
     filterInput.disabled = disabled || !hasLoadedLogs();
   }
 
+  const rootEl = document.documentElement;
+  function syncBgToggle() {
+    const sw = document.getElementById('bgToggle');
+    if (!sw) return;
+    const animated = !rootEl.classList.contains('bg-plain');
+    const tip = animated ? 'Turn off animated background' : 'Turn on animated background';
+    sw.setAttribute('aria-checked', String(animated));
+    sw.title = tip;
+    const lab = sw.parentElement.querySelector('label');
+    if (lab) lab.title = tip;
+  }
+  function setBackground(animated) {
+    rootEl.classList.toggle('bg-plain', !animated);
+    try { localStorage.setItem('omnilogs-bg', animated ? 'animated' : 'plain'); } catch (e) {}
+    syncBgToggle();
+    document.dispatchEvent(new Event('bgchange'));
+  }
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('#bgToggle')) setBackground(rootEl.classList.contains('bg-plain'));
+  });
+
   function showEmptyState(html) {
+    closeSplit();
     main.innerHTML = `<div class="empty-state">${html}</div>`;
+    syncBgToggle();
   }
 
   const welcomeText = `
@@ -1450,6 +1876,10 @@
       </p>
       <div style="margin-top: 16px; font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 6px;">
         Ready? <span class="cursor-pulse"></span>
+      </div>
+      <div class="bg-row">
+        <label for="bgToggle">Animated background</label>
+        <button type="button" class="bg-switch" id="bgToggle" role="switch"></button>
       </div>
     </div>
   `;
@@ -2210,7 +2640,9 @@
     const dateSpan = document.createElement('span');
     dateSpan.innerHTML = `<span class="date">${labelForItem(item)}</span>`;
     left.appendChild(dateSpan);
-    left.appendChild(createRowLinkBtn(item));
+    const isDayItem = item.day !== null && item.day !== undefined;
+    left.appendChild(isDayItem ? createRowMenuBtn(item, collapsedMode || currentView !== 'day') : createRowLinkBtn(item));
+    if (isDayItem && splitKey !== null && itemKey(item) === splitKey) header.classList.add('split-active');
 
     const right = document.createElement('span');
     right.className = 'meta';
@@ -2373,7 +2805,7 @@
     const left = document.createElement('span');
     left.className = 'month-box-left';
     const chevron = document.createElement('span');
-    chevron.className = 'chevron';
+    chevron.className = expandByDefault ? 'chevron expanded' : 'chevron';
     chevron.textContent = '\u25B8';
     const title = document.createElement('span');
     title.textContent = `${MONTHS[g.month - 1]} ${g.year}`;
@@ -2445,6 +2877,7 @@
   }
 
   function renderMain() {
+    refreshSplit();
     main.innerHTML = '';
     slotEls = new Array(dateList.length).fill(null);
     monthGroups = [];
@@ -2691,6 +3124,8 @@
     pendingFilterQuery = null;
     currentFilterQuery = '';
     confirmOverlay.classList.remove('visible');
+    closeSplit();
+    closeRowMenu();
 
     const rawInput = channelInput.value.trim();
     const rawChannel = rawInput.replace(/^@/, '');
@@ -3426,7 +3861,7 @@
 <script>
 (function () {
   const canvas = document.getElementById('aurora-bg');
-  if (!canvas) return;
+  if (!canvas || document.documentElement.classList.contains('raw-mode')) return;
   const ctx = canvas.getContext('2d', { alpha: false });
 
   const PALETTE = [
@@ -3599,7 +4034,18 @@
     ctx.globalAlpha = 1;
   }
 
+  const rootEl = document.documentElement;
+  let looping = false;
+
+  function start() {
+    if (looping || rootEl.classList.contains('bg-plain')) return;
+    looping = true;
+    last = 0;
+    requestAnimationFrame(frame);
+  }
+
   function frame(ts) {
+    if (rootEl.classList.contains('bg-plain')) { looping = false; return; }
     requestAnimationFrame(frame);
     if (!running) { last = ts; return; }
     if (last && ts - lastMove > 1500 && ts - last < 30) return;
@@ -3608,7 +4054,8 @@
     t += dt;
     draw(dt);
   }
-  requestAnimationFrame(frame);
+  document.addEventListener('bgchange', start);
+  start();
 })();
 </script>
 </body>
