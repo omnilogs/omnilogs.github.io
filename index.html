@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <script>try{if(localStorage.getItem('omnilogs-bg')==='plain')document.documentElement.classList.add('bg-plain')}catch(e){}</script>
 <title>OmniLogs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -800,15 +800,18 @@
 
   .m-bar, .m-fchip, .m-scrim, .m-sheet-head, .m-start-btn { display: none; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
     :root { --ctl-h: 40px; }
     .app { height: 100dvh; }
+    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    main, .split-body { overscroll-behavior-y: contain; }
+    button, .day-header, .month-box-header, .m-logo { touch-action: manipulation; }
 
     .m-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 10px 8px 14px;
+      padding: 8px 12px 8px 14px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       flex: none;
@@ -839,21 +842,6 @@
     .m-pill svg { width: 15px; height: 15px; flex: none; }
     .m-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .m-pill-text b { color: var(--text); font-weight: 600; }
-    .m-tune {
-      position: relative;
-      flex: none;
-      width: 40px;
-      height: 40px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .m-tune svg { width: 17px; height: 17px; }
-    .m-dot { display: none; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-    .app:has(#filter:not(:placeholder-shown)) .m-dot { display: block; }
 
     .m-fchip.on {
       display: flex;
@@ -867,7 +855,7 @@
       color: var(--muted);
       flex: none;
     }
-    .m-fchip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-fchip-text { flex: 1; min-width: 0; height: 32px; padding: 0; background: none; border: none; border-radius: 0; text-align: left; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .m-fchip-text b { color: var(--text); font-weight: 600; }
     .m-fchip-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; background: none; border: none; color: var(--muted); cursor: pointer; }
     .m-fchip-x svg { width: 13px; height: 13px; }
@@ -933,11 +921,14 @@
     .f-filter { order: 9; }
     .f-load { order: 10; grid-column: span 2; }
     .f-load label { display: none; }
+    @media (min-width: 560px) and (max-height: 500px) { header { grid-template-columns: repeat(4, 1fr); } }
 
     input, select { font-size: 16px; }
     input::placeholder { font-size: 14px; }
     input#channel, input#username, input#day, input#year, #filter, select#month { width: 100%; }
     .input-wrap, .select-wrap, .instance-picker { width: 100%; }
+    .input-wrap input { padding-right: 40px; }
+    .clear-btn { width: 32px; height: 32px; right: 4px; }
     .instance-picker-btn { width: 100%; font-size: 14px; }
     .instance-picker-menu {
       position: static;
@@ -1013,7 +1004,7 @@
     .row-menu button { font-size: 14px; padding: 11px 12px; gap: 11px; }
     .row-menu svg { width: 16px; height: 16px; }
 
-    .split-pane { position: fixed; inset: 0; z-index: 30; }
+    .split-pane { position: fixed; inset: 0; z-index: 30; flex: none; max-width: none; min-width: 0; border-left: none; background: var(--bg); }
     .split-head { justify-content: flex-start; gap: 6px; padding: 0 12px 0 6px; min-height: 52px; }
     .split-close { order: -1; padding: 10px; border-radius: 6px; }
     .split-close svg { display: none; }
@@ -1058,10 +1049,9 @@
 <div class="app">
   <div class="m-bar">
     <div class="m-logo" id="mLogo" title="Back to the start page"><span class="accent">Omni</span>Logs</div>
-    <button type="button" class="m-pill" id="mPill" title="Open search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
-    <button type="button" class="m-tune" id="mTune" title="Search options" aria-label="Search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="m-dot"></span></button>
+    <button type="button" class="m-pill" id="mPill" title="Open search options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
   </div>
-  <div class="m-fchip" id="mFchip"><span class="m-fchip-text" id="mFchipText"></span><button type="button" class="m-fchip-x" id="mFchipX" title="Clear filter" aria-label="Clear filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="m-fchip" id="mFchip"><button type="button" class="m-fchip-text" id="mFchipText" title="Edit filter"></button><button type="button" class="m-fchip-x" id="mFchipX" title="Clear filter" aria-label="Clear filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="m-scrim" id="mScrim"></div>
   <header>
     <div class="m-sheet-head"><span>Search options</span><button type="button" id="mSheetClose" title="Close" aria-label="Close search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -4120,7 +4110,7 @@
 <script>
 (function () {
   const app = document.querySelector('.app');
-  const mq = window.matchMedia('(max-width: 720px)');
+  const mq = window.matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse)');
   const main = document.getElementById('main');
   const pillText = document.getElementById('mPillText');
   const fchip = document.getElementById('mFchip');
@@ -4139,8 +4129,9 @@
   let lastPill = null;
   let lastChip = null;
 
-  function openSheet() { app.classList.add('m-open'); }
-  function closeSheet() { app.classList.remove('m-open'); }
+  const pill = document.getElementById('mPill');
+  function openSheet() { app.classList.add('m-open'); pill.setAttribute('aria-expanded', 'true'); }
+  function closeSheet() { app.classList.remove('m-open'); pill.setAttribute('aria-expanded', 'false'); }
 
   function periodLabel() {
     const view = viewSeg.querySelector('.seg-btn.active');
@@ -4175,8 +4166,7 @@
   }
   const later = () => setTimeout(sync, 0);
 
-  document.getElementById('mPill').addEventListener('click', openSheet);
-  document.getElementById('mTune').addEventListener('click', openSheet);
+  pill.addEventListener('click', openSheet);
   document.getElementById('mSheetClose').addEventListener('click', closeSheet);
   document.getElementById('mScrim').addEventListener('click', closeSheet);
   document.getElementById('mLogo').addEventListener('click', () => {
@@ -4189,6 +4179,10 @@
     filterInput.dispatchEvent(new Event('input', { bubbles: true }));
     sync();
   });
+  fchipText.addEventListener('click', () => {
+    openSheet();
+    setTimeout(() => { if (!filterInput.disabled) filterInput.focus(); }, 60);
+  });
   main.addEventListener('click', (e) => {
     if (e.target.closest('#mStart')) openSheet();
   });
@@ -4196,11 +4190,13 @@
   function channelErrorShown() {
     return channelInput.classList.contains('error') || (channelError.style.display && channelError.style.display !== 'none');
   }
-  loadBtn.addEventListener('click', () => {
+  function onLoadRequested() {
     if (!mq.matches || !channelInput.value.trim() || channelErrorShown()) return;
     pendingLoad = Date.now();
     closeSheet();
-  });
+  }
+  loadBtn.addEventListener('click', onLoadRequested);
+  [channelInput, usernameInput].forEach(el => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') onLoadRequested(); }));
   filterInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && mq.matches) { filterInput.blur(); closeSheet(); }
   });
