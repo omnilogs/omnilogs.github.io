@@ -816,15 +816,8 @@
       border-bottom: 1px solid var(--border);
       flex: none;
     }
-    .m-logo {
-      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-      font-weight: 800;
-      font-size: 17px;
-      white-space: nowrap;
-      cursor: pointer;
-      color: var(--text);
-    }
-    .m-logo .accent { color: var(--accent); text-shadow: 0 0 6px rgba(145, 70, 255, 0.55), 0 0 14px rgba(145, 70, 255, 0.25); }
+    .m-logo { flex: none; margin-right: 0; zoom: 0.45; }
+    .m-logo:hover { transform: none; filter: none; }
     .m-pill {
       flex: 1;
       min-width: 0;
@@ -1048,7 +1041,10 @@
 <pre id="rawView"></pre>
 <div class="app">
   <div class="m-bar">
-    <div class="m-logo" id="mLogo" title="Back to the start page"><span class="accent">Omni</span>Logs</div>
+    <div class="brand-wrap m-logo" id="mLogo" title="Back to the start page">
+      <div class="brand"><span class="accent">Omni</span>Logs</div>
+      <div class="subtitle"><span class="bracket">[</span> Ultimate Twitch Logs Tool <span class="bracket">]</span></div>
+    </div>
     <button type="button" class="m-pill" id="mPill" title="Open search options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
   </div>
   <div class="m-fchip" id="mFchip"><button type="button" class="m-fchip-text" id="mFchipText" title="Edit filter"></button><button type="button" class="m-fchip-x" id="mFchipX" title="Clear filter" aria-label="Clear filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
