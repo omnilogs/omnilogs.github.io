@@ -13,9 +13,8 @@ OmniLogs brings multiple third-party Twitch log instances together in a single p
 ## Highlights
  
 - Smart instance selection that finds the best source for each search
-- Live instance list and status indicators, updated from a central endpoint
 - Twitch User ID search, for suspended or deactivated accounts
-- Browse by day, month or year, newest or oldest first
+- Search by day, month or year, newest or oldest first
 - Keyword filter with highlighted matches
 - Split view to read a day next to the results list
 - Open raw logs as plain text in a new tab
