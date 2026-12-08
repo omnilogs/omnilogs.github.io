@@ -412,7 +412,7 @@
   .f-sort .toggle-btn { min-width: 145px; }
 
   #autoSwitchNote {
-    display: none !important; /* strip removed in the new design; element kept for the instance logic */
+    display: none !important;
     font-size: 10.5px;
     color: var(--accent);
     padding: 6px 20px;
@@ -728,7 +728,7 @@
   #cors-banner code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; }
 
   .hidden-field { display: none !important; }
-  .f-inst { display: none !important; } /* instance box removed in the new design; element kept so the auto-pick logic keeps working */
+  .f-inst { display: none !important; }
 
   
   .confirm-overlay {
@@ -1001,7 +1001,7 @@
     #yearField { order: 7; grid-column: span 2; }
     #monthField:not(.hidden-field) ~ #yearField { grid-column: span 1; }
     .f-sort { order: 8; grid-column: span 2; }
-    .f-filter { display: none; } /* the filter box moves into the slide-in row under the bar */
+    .f-filter { display: none; }
     .f-load { order: 10; grid-column: span 2; }
     .f-load label { display: none; }
     @media (min-width: 560px) and (max-height: 500px) {
@@ -2685,45 +2685,19 @@
     }
   }
 
-  let channelDebounceTimer = null;
   channelInput.addEventListener('input', () => {
-    clearTimeout(channelDebounceTimer);
     idCheckToken++;
     updateAutoUi();
+    channelInput.classList.remove('error', 'checking');
+    channelError.style.display = 'none';
+    autoSwitchNote.style.display = 'none';
     const rawVal = channelInput.value.trim();
-    if (!rawVal) {
-      channelInput.classList.remove('error', 'checking');
-      channelError.style.display = 'none';
-      autoSwitchNote.style.display = 'none';
+    const key = rawVal && !isIdInput(rawVal) ? rawVal.replace(/^@/, '').toLowerCase() : null;
+    if (key === null || key !== lastCheckedChannel) {
       INSTANCES.forEach((_, i) => setInstanceState(i, 'idle'));
       lastCheckedChannel = null;
       lastCheckResult = null;
-      return;
     }
-    if (isIdInput(rawVal)) {
-      channelInput.classList.remove('error', 'checking');
-      channelError.style.display = 'none';
-      autoSwitchNote.style.display = 'none';
-      INSTANCES.forEach((_, i) => setInstanceState(i, 'idle'));
-      lastCheckedChannel = null;
-      lastCheckResult = null;
-      const idKey = `id:${extractId(rawVal)}`;
-      channelDebounceTimer = setTimeout(() => checkIdInstances(idKey), 700);
-      return;
-    }
-    const val = rawVal.replace(/^@/, '').toLowerCase();
-    channelDebounceTimer = setTimeout(() => ensureChecked(val), 700);
-  });
-  channelInput.addEventListener('blur', () => {
-    const rawVal = channelInput.value.trim();
-    if (!rawVal) return;
-    if (isIdInput(rawVal)) {
-      clearTimeout(channelDebounceTimer);
-      checkIdInstances(`id:${extractId(rawVal)}`);
-      return;
-    }
-    const val = rawVal.replace(/^@/, '').toLowerCase();
-    if (val) ensureChecked(val);
   });
 
   let logCache = new Map();
@@ -3467,7 +3441,6 @@
   cancelBtn.addEventListener('click', cancelSearch);
 
   async function loadRange() {
-    clearTimeout(channelDebounceTimer);
     logCache.clear();
     filterInput.value = '';
     pendingFilterQuery = null;
@@ -4309,7 +4282,6 @@
     }
   }
 
-  // On phones the filter box lives in the slide-in row under the bar; on desktop it goes back to the header.
   function placeFilter() {
     if (mq.matches) {
       if (filterWrap.parentElement !== fBox) fBox.appendChild(filterWrap);
@@ -4396,7 +4368,6 @@
   });
   mq.addEventListener('change', () => { if (!mq.matches) closeSheet(); placeFilter(); });
 
-  // Swipe the handle or the title row down to close the sheet.
   let startY = 0, dy = 0, lastY = 0, lastT = 0, vel = 0, drag = false;
   grab.addEventListener('pointerdown', (e) => {
     if (!app.classList.contains('m-open') || e.target.closest('button')) return;
