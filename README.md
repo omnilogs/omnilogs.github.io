@@ -1,10 +1,4 @@
-<a href="https://omnilogs.github.io/" target="_blank">
-  <img width="1440" height="300" alt="omnilogs-logo" src="https://github.com/user-attachments/assets/cf1b944a-85ab-4a03-ae3d-85ad3d5428db" />
-</a>
-
-# OmniLogs
- 
-**Ultimate Twitch Logs Tool**
+# OmniLogs: Ultimate Twitch Logs Tool
  
 </div>
  
