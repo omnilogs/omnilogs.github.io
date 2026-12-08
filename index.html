@@ -1,0 +1,4642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+<script>try{if(localStorage.getItem('omnilogs-bg')==='plain')document.documentElement.classList.add('bg-plain')}catch(e){}</script>
+<title>OmniLogs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://logs.zonian.dev" crossorigin>
+<link rel="dns-prefetch" href="https://logs.zonian.dev">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+<script>
+(function () {
+  var p = new URLSearchParams(location.search);
+  var token = p.get('raw');
+  if (token === null) return;
+  var text = null;
+  try { if (window.opener && window.opener.__omniRaw) text = window.opener.__omniRaw(token); } catch (e) {}
+  p.delete('raw');
+  var rest = p.toString();
+  if (typeof text !== 'string') {
+    try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) {}
+    return;
+  }
+  function seg(v, kind) {
+    var m = /^id:\s*(\d+)$/i.exec(v);
+    return m ? kind + 'id/' + m[1] : kind + '/' + encodeURIComponent(v);
+  }
+  var channel = p.get('channel') || '';
+  var user = p.get('username') || '';
+  var d = (p.get('date') || '').split('-');
+  var path = seg(channel, 'channel') + (user ? '/' + seg(user, 'user') : '') + '/' + d[0] + '/' + parseInt(d[1], 10) + (d.length > 2 ? '/' + parseInt(d[2], 10) : '');
+  try { history.replaceState(null, '', new URL('./', location.href).pathname + path); } catch (e) {}
+  document.title = channel + ' ' + (p.get('date') || '');
+  window.__omniRawText = text;
+  document.documentElement.classList.add('raw-mode');
+  var fonts = document.querySelector('link[rel="stylesheet"]');
+  if (fonts) fonts.remove();
+})();
+</script>
+<style>
+  :root {
+    --bg: #0b0b0f;
+    --panel: #131318;
+    --panel-2: #191920;
+    --border: #24242e;
+    --text: #e6e6eb;
+    --muted: #8b8b96;
+    --accent: #9146ff;
+    --accent-dim: #4c2a8f;
+    --error: #ff5c5c;
+    --ok: #3ddc84;
+    --ctl-h: 34px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    height: 100%;
+  }
+  html { background: var(--bg); }
+  body { background: transparent; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .brand-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 14px;
+    align-self: center;
+    cursor: pointer;
+    transition: transform 0.25s ease, filter 0.25s ease;
+  }
+  .brand-wrap:hover {
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 12px rgba(145, 70, 255, 0.4));
+  }
+
+  .brand {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .brand .accent {
+    color: var(--accent);
+    text-shadow: 0 0 6px rgba(145, 70, 255, 0.55), 0 0 14px rgba(145, 70, 255, 0.25);
+  }
+
+  .subtitle {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    text-transform: uppercase;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+  .subtitle .bracket {
+    color: var(--accent);
+    font-weight: 600;
+    opacity: 0.9;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .field label {
+    font-size: 10px;
+    line-height: 12px;
+    height: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  input, select, button {
+    font-family: inherit;
+    font-size: 13px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input:disabled, select:disabled, button:disabled { opacity: 0.55; cursor: default; }
+  input#channel, input#username {
+    width: 170px;
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+  .field > input,
+  .field > button,
+  .field > .seg-group,
+  .input-wrap input,
+  .select-wrap select,
+  .instance-picker-btn { height: var(--ctl-h); }
+  input#channel.checking { border-color: var(--muted); }
+  input#channel.error { border-color: var(--error); }
+  input#channel.error:focus { border-color: var(--error); }
+
+  .channel-error {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    font-size: 10.5px;
+    color: var(--error);
+    max-width: 220px;
+    line-height: 1.3;
+    z-index: 6;
+  }
+
+  select#month { width: 122px; }
+  input#year { width: 76px; }
+  input#day { width: 150px; }
+
+  .led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #3a3a44;
+    flex: none;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .led.checking { background: #6a6a76; animation: ledFlicker 1s ease-in-out infinite; }
+  .led.on-green { background: #3ddc84; box-shadow: 0 0 3px 1px rgba(61, 220, 132, 0.45); }
+  .led.on-red { background: #ff5c5c; box-shadow: 0 0 3px 1px rgba(255, 92, 92, 0.45); }
+  .led.on-green.unverified { background: rgba(61, 220, 132, 0.25); box-shadow: none; outline: 1px solid rgba(61, 220, 132, 0.85); outline-offset: -1px; }
+  .led.on-green.unconfirmed { background: rgba(160, 160, 172, 0.18); box-shadow: none; outline: 1px solid rgba(160, 160, 172, 0.85); outline-offset: -1px; }
+  .led.on-amber { background: #ffb020; box-shadow: 0 0 3px 1px rgba(255, 176, 32, 0.45); }
+  @keyframes ledFlicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .instance-picker { position: relative; }
+  .instance-picker-btn {
+    width: 210px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .instance-picker-btn .caret {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 14px;
+    transition: transform 0.25s ease;
+  }
+  .instance-picker-btn.open .caret { transform: rotate(180deg); }
+  .instance-picker-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 230px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    z-index: 50;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .instance-picker-menu.open { display: block; }
+  .instance-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .instance-option:hover { background: var(--panel); }
+  .instance-option.selected { background: var(--accent-dim); color: #fff; }
+  .instance-option.auto-option {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 9px;
+    padding: 8px 10px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .instance-option.auto-option:hover { background: var(--panel); }
+  .instance-option.auto-option.active { background: #2f2148; }
+  .auto-option svg { width: 14px; height: 14px; flex: none; }
+  .auto-option-text { display: flex; flex-direction: column; line-height: 1.25; }
+  .auto-option-title { font-size: 12.5px; font-weight: 600; color: #d4b5ff; }
+  .auto-option-sub { font-size: 10.5px; color: var(--muted); }
+  .auto-badge {
+    display: none;
+    flex: none;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #d4b5ff;
+    background: rgba(145, 70, 255, 0.2);
+    border: 1px solid rgba(145, 70, 255, 0.5);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .auto-badge.visible { display: inline-block; }
+  #instanceBtnLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .input-wrap { position: relative; display: flex; }
+  .input-wrap input { padding-right: 30px; }
+  .clear-btn {
+    display: none;
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .clear-btn svg { width: 12px; height: 12px; display: block; }
+  .clear-btn:hover { color: var(--text); background: var(--panel); }
+  .clear-btn:focus-visible { outline: 1px solid var(--accent); }
+  .input-wrap input:not(:placeholder-shown):not(:disabled) ~ .clear-btn { display: flex; }
+
+  .select-wrap { position: relative; display: flex; }
+  .select-wrap select { appearance: none; -webkit-appearance: none; padding-right: 28px; }
+  .select-wrap select:not(:disabled) { cursor: pointer; }
+  .select-caret {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+    transition: transform 0.25s ease;
+  }
+  .select-wrap select:focus ~ .select-caret { transform: translateY(-50%) rotate(180deg); }
+  @supports selector(select:open) {
+    .select-wrap select:focus:not(:open) ~ .select-caret { transform: translateY(-50%); }
+  }
+  .select-wrap select:disabled ~ .select-caret { opacity: 0.55; }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 16px;
+    transition: background 0.15s ease;
+  }
+  button.primary:hover:not(:disabled) { background: #7d38e0; }
+  button.primary:disabled { background: var(--accent-dim); }
+
+  .primary.loading {
+    background: var(--accent-dim);
+    cursor: default;
+    pointer-events: none;
+    animation: textGlow 1.0s ease-in-out infinite;
+  }
+  @keyframes textGlow {
+    0%, 100% { color: #fff; text-shadow: 0 0 4px rgba(255,255,255,0.05); }
+    50% { color: #d4b5ff; text-shadow: 0 0 16px rgba(145, 70, 255, 0.6); }
+  }
+
+  button.secondary { cursor: pointer; color: var(--muted); }
+  button.secondary:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+
+  .row-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 3px;
+    margin: 0;
+    color: var(--muted);
+    cursor: pointer;
+    line-height: 1;
+    opacity: 0.75;
+  }
+  .row-link-btn svg { width: 12px; height: 12px; display: block; }
+  .row-link-btn:hover { opacity: 1; color: var(--text); background: var(--panel-2); border-color: var(--border); }
+  .row-link-btn.link-ok { color: var(--ok); opacity: 1; }
+  .row-link-btn.link-fail { color: var(--error); opacity: 1; }
+  .row-menu-btn[aria-expanded="true"] { opacity: 1; color: var(--text); background: var(--panel-2); border-color: var(--border); }
+
+  .row-menu {
+    position: fixed;
+    z-index: 60;
+    min-width: 190px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  .row-menu[hidden] { display: none; }
+  .row-menu button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .row-menu button[hidden] { display: none; }
+  .row-menu button:hover, .row-menu button:focus-visible { background: var(--panel); }
+  .row-menu button:disabled { opacity: 0.45; cursor: default; background: none; }
+  .row-menu svg { width: 13px; height: 13px; flex: none; color: var(--muted); }
+  .row-menu button.link-ok svg { color: var(--ok); }
+  .row-menu button.link-fail svg { color: var(--error); }
+
+  .seg-group { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg-btn {
+    background: var(--panel-2);
+    border: none;
+    border-right: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    padding: 7px 12px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active { background: var(--accent-dim); color: #fff; }
+  .seg-btn:disabled { cursor: default; opacity: 0.55; }
+
+  .toggle-btn {
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .toggle-btn:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+  .toggle-btn .arrow { color: var(--accent); font-weight: 700; }
+
+  .spacer { flex: 1; }
+  #filter { width: 170px; }
+  .f-sort .toggle-btn { min-width: 145px; }
+
+  #autoSwitchNote {
+    display: none !important; /* strip removed in the new design; element kept for the instance logic */
+    font-size: 10.5px;
+    color: var(--accent);
+    padding: 6px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .status-bar {
+    padding: 8px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .status-bar.visible { display: flex; }
+  .pulse-live {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: dotPulse 0.9s ease-in-out infinite;
+    flex: none;
+    display: inline-block;
+  }
+  @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .progress-track {
+    flex: 1;
+    max-width: 260px;
+    height: 4px;
+    background: var(--panel-2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.15s ease; }
+  .progress-pct { font-variant-numeric: tabular-nums; min-width: 32px; }
+
+  #cancelBtn {
+    background: var(--error);
+    color: white;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.15s ease;
+  }
+  #cancelBtn:hover:not(:disabled) { background: #e04a4a; }
+  #cancelBtn:disabled { opacity: 0.6; cursor: default; }
+
+  .work { flex: 1; display: flex; min-height: 0; position: relative; }
+  main { flex: 1; min-width: 0; overflow-y: auto; padding: 0 0 60px 0; }
+
+  .split-pane {
+    flex: 0 0 44%;
+    max-width: 760px;
+    min-width: 320px;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+  }
+  .split-pane[hidden] { display: none; }
+  .split-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px 7px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .split-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .split-date { color: var(--text); font-weight: 600; white-space: nowrap; }
+  .split-meta { color: var(--ok); white-space: nowrap; }
+  .split-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 3px;
+    color: var(--muted);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .split-close svg { width: 14px; height: 14px; display: block; }
+  .split-close:hover { color: var(--text); background: var(--panel-2); border-color: var(--border); }
+  .split-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
+  @media (max-width: 720px) {
+    .split-pane { position: absolute; inset: 0; flex: none; max-width: none; min-width: 0; z-index: 20; background: var(--bg); border-left: none; }
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    color: var(--muted);
+    gap: 8px;
+    padding: 40px;
+    text-align: center;
+  }
+  .empty-state .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    background: var(--accent);
+    margin-left: 2px;
+    animation: blink 1s steps(1) infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.6); }
+  }
+
+  .cursor-pulse {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: 4px;
+    animation: pulse 1.2s ease-in-out infinite;
+    vertical-align: middle;
+  }
+
+  .month-divider {
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    padding: 9px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+  }
+
+  .month-box { border-bottom: 1px solid var(--border); }
+  .month-box-header {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .month-box-header:hover { background: #202029; }
+  .month-box-header.split-active { background: #1f1a2c; }
+  .month-box-left { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: var(--accent); }
+  .month-box-meta { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .month-box-body { }
+
+  .chevron {
+    display: inline-block;
+    width: 18px;
+    font-size: 18px;
+    color: var(--accent);
+    transition: transform 0.2s ease;
+    text-align: center;
+    transform: rotate(0deg);
+  }
+  .chevron.expanded { transform: rotate(90deg); }
+
+  .day-block { border-bottom: 1px solid var(--border); }
+
+  .day-header {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: inherit;
+    display: flex;
+    justify-content: space-between;
+    z-index: 5;
+  }
+  .day-header-left { display: flex; align-items: center; gap: 6px; }
+  .day-header.split-active { background: #1f1a2c; }
+  .day-header.expandable { cursor: pointer; }
+  .day-header.expandable:hover { background: #1a1a22; }
+  .day-header .date { color: var(--text); font-weight: 600; }
+  .day-header .meta.ok { color: var(--ok); }
+  .day-header .meta.empty { color: var(--muted); }
+  .day-header .meta.error { color: var(--error); }
+
+  .log-lines {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: hidden;
+    max-width: 100%;
+    padding: 10px 20px;
+    margin: 0;
+  }
+  .log-lines mark { background: var(--accent-dim); color: #fff; border-radius: 2px; }
+
+  .day-empty-note, .day-error-note {
+    padding: 6px 20px 14px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .day-error-note { color: var(--error); }
+
+  footer {
+    position: relative;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    padding: 8px 20px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #summaryWrap { display: flex; align-items: center; gap: 7px; }
+  .src-link {
+    font-family: inherit;
+    color: #b48cff;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    font-size: 11px;
+    text-decoration: underline;
+    text-decoration-color: rgba(180, 140, 255, 0.4);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .src-link:hover, .src-link:focus-visible { color: #d4b5ff; }
+  .src-link[hidden] { display: none; }
+  .src-short { display: none; }
+  .src-pop {
+    position: absolute;
+    z-index: 8;
+    left: 20px;
+    bottom: calc(100% + 8px);
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    padding: 8px 6px 6px;
+  }
+  .src-pop[hidden] { display: none; }
+  .src-pop h4 { margin: 4px 10px 4px; font-size: 12px; font-weight: 600; color: #d4b5ff; }
+  .src-row { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 6px; font-size: 12.5px; color: var(--text); }
+  .src-row:hover { background: var(--panel); }
+  .src-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+  .src-meta { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .src-sep { height: 1px; background: var(--border); margin: 6px 0; }
+  .src-pop p { margin: 2px 10px 6px; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+
+  .w-in { max-width: 460px; margin: 0 auto; text-align: left; }
+  .w-title { font-size: 15px; font-weight: 500; color: var(--accent); margin: 0 0 14px; }
+  .w-step { font-size: 12.5px; line-height: 1.65; color: var(--muted); margin: 0 0 9px; }
+  .w-step b { color: #c9c9d3; font-weight: 700; }
+  .w-ready { margin-top: 16px; font-size: 13.5px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .t-m { display: none; }
+
+  .footer-disclaimer {
+    font-size: 10px;
+    color: var(--muted);
+    opacity: 0.6;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .footer-github {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    opacity: 0.85;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .footer-github svg { width: 14px; height: 14px; display: block; }
+  .footer-github:hover, .footer-github:focus-visible { opacity: 1; color: var(--text); }
+  .footer-disclaimer .dot {
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  #cors-banner {
+    display: none;
+    background: #2a1414;
+    border-bottom: 1px solid var(--error);
+    color: #ffb3b3;
+    padding: 10px 20px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  #cors-banner.visible { display: block; }
+  #cors-banner code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; }
+
+  .hidden-field { display: none !important; }
+  .f-inst { display: none !important; } /* instance box removed in the new design; element kept so the auto-pick logic keeps working */
+
+  
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .confirm-overlay.visible { display: flex; }
+  .confirm-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .confirm-box h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--error);
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+  .confirm-box p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: 8px 0;
+  }
+  .confirm-box .btn-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    justify-content: flex-end;
+  }
+  .confirm-box .btn-group button {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .confirm-box .btn-group .btn-confirm {
+    background: var(--accent);
+    color: white;
+  }
+  .confirm-box .btn-group .btn-confirm:hover { background: #7d38e0; }
+  .confirm-box .btn-group .btn-cancel {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .confirm-box .btn-group .btn-cancel:hover { color: var(--text); }
+
+  .bg-plain #aurora-bg { display: none; }
+
+  #rawView { display: none; }
+  .raw-mode .app, .raw-mode #aurora-bg, .raw-mode .confirm-overlay, .raw-mode .row-menu { display: none !important; }
+  html.raw-mode, .raw-mode body { height: auto; }
+  .raw-mode #rawView {
+    display: block;
+    margin: 0;
+    padding: 12px 16px;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .bg-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+  }
+  .bg-row:hover, .bg-row:focus-within { opacity: 1; }
+  .bg-row label { cursor: pointer; user-select: none; }
+  button.bg-switch {
+    position: relative;
+    flex: none;
+    width: 26px;
+    height: 15px;
+    padding: 0;
+    border-radius: 999px;
+    background: #2a2a35;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  button.bg-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #9a9aa6;
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  html:not(.bg-plain) button.bg-switch { background: var(--accent-dim); border-color: rgba(145, 70, 255, 0.7); }
+  html:not(.bg-plain) button.bg-switch::after { transform: translateX(11px); background: #fff; }
+  button.bg-switch:focus-visible { border-color: var(--accent); }
+
+  .m-bar, .m-frow, .m-scrim, .m-grab, .m-start-btn { display: none; }
+
+  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+    :root { --ctl-h: 40px; }
+    .app { height: 100dvh; }
+    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    main, .split-body { overscroll-behavior-y: contain; }
+    button, .day-header, .month-box-header, .m-logo { touch-action: manipulation; }
+
+    .m-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex: none;
+    }
+    .m-logo { flex: none; margin-right: 0; zoom: 0.45; }
+    .m-logo:hover { transform: none; filter: none; }
+    .m-sbox {
+      flex: 1;
+      min-width: 0;
+      height: var(--ctl-h);
+      display: flex;
+      align-items: stretch;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .m-sbox:focus-within { border-color: var(--accent); }
+    .m-sgo {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 12px;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .m-sgo svg { width: 15px; height: 15px; flex: none; color: #b48cff; }
+    .m-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m-pill-text b { color: var(--text); font-weight: 600; }
+    .m-sdiv { width: 1px; background: var(--border); margin: 8px 0; flex: none; }
+    .m-sfb {
+      position: relative;
+      width: 42px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: 0;
+      border-radius: 0 5px 5px 0;
+      padding: 0;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .m-sfb svg { width: 16px; height: 16px; }
+    .m-sfb:hover:not(:disabled), .m-sfb.open { color: #fff; }
+    .m-dotb { display: none; position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--panel-2); }
+    .m-bar.fa .m-dotb { display: block; }
+    .m-bar.fa .m-sfb { color: #d4b5ff; }
+    .m-bar.nofilter .m-sdiv, .m-bar.nofilter .m-sfb { display: none; }
+
+    .m-frow { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.22s ease; background: var(--panel); flex: none; }
+    .m-frow.show { grid-template-rows: 1fr; }
+    .m-frow > div { overflow: hidden; min-height: 0; visibility: hidden; transition: visibility 0s linear 0.22s; }
+    .m-frow.show > div { visibility: visible; transition-delay: 0s; }
+    .m-fin { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .m-frow:not(.show) .m-fin { border-bottom: 0; padding-top: 0; padding-bottom: 0; }
+    .m-fbox { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 0 4px 0 11px; }
+    .m-fbox:focus-within { border-color: var(--accent); }
+    .m-fbox > svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
+    .m-fbox .input-wrap { flex: 1; min-width: 0; height: 100%; }
+    .m-fbox .input-wrap input { width: 100%; height: 100%; padding: 0 34px 0 0; background: none; border: 0; border-radius: 0; }
+    .m-fbox .clear-btn { right: 0; width: 28px; height: 28px; }
+    .m-fdone { background: none; border: 0; border-radius: 0; padding: 8px 2px; color: #b48cff; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    .m-scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .m-open .m-scrim { opacity: 1; pointer-events: auto; }
+
+    header {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      max-height: 92dvh;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 0 16px calc(22px + env(safe-area-inset-bottom, 0px));
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.6);
+      transform: translateY(105%);
+      visibility: hidden;
+      transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
+    .m-open header { transform: none; visibility: visible; transition: transform 0.25s ease, visibility 0s; }
+    header .brand-wrap, header .spacer { display: none; }
+    .m-grab {
+      display: block;
+      grid-column: 1 / -1;
+      order: 0;
+      margin: 0 -16px;
+      padding: 8px 16px 0;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .m-grab:active { cursor: grabbing; }
+    .m-handle { width: 40px; height: 4px; background: #3a3a47; border-radius: 3px; margin: 0 auto 6px; }
+    .m-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+      min-height: 40px;
+    }
+    .m-sheet-head button { width: 36px; height: 36px; margin-right: -8px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--muted); cursor: pointer; }
+    .m-sheet-head svg { width: 15px; height: 15px; }
+
+    header .field { min-width: 0; }
+    .f-inst { order: 1; grid-column: span 2; }
+    .f-channel { order: 2; }
+    .f-user { order: 3; }
+    .f-view { order: 4; grid-column: span 2; }
+    #dayField { order: 5; grid-column: span 2; }
+    #monthField { order: 6; }
+    #yearField { order: 7; grid-column: span 2; }
+    #monthField:not(.hidden-field) ~ #yearField { grid-column: span 1; }
+    .f-sort { order: 8; grid-column: span 2; }
+    .f-filter { display: none; } /* the filter box moves into the slide-in row under the bar */
+    .f-load { order: 10; grid-column: span 2; }
+    .f-load label { display: none; }
+    @media (min-width: 560px) and (max-height: 500px) {
+      header { grid-template-columns: repeat(4, 1fr); }
+      .f-load label { display: block; visibility: hidden; }
+      .f-load #loadBtn { height: var(--ctl-h); }
+    }
+
+    input, select { font-size: 16px; }
+    input::placeholder { font-size: 14px; }
+    input#channel, input#username, input#day, input#year, #filter, select#month { width: 100%; }
+    .input-wrap, .select-wrap, .instance-picker { width: 100%; }
+    .input-wrap input { padding-right: 40px; }
+    .clear-btn { width: 32px; height: 32px; right: 4px; }
+    .instance-picker-btn { width: 100%; font-size: 14px; }
+    .instance-picker-menu {
+      position: static;
+      width: 100%;
+      margin-top: 6px;
+      max-height: 260px;
+      box-shadow: none;
+    }
+    .instance-option { padding: 11px 12px; font-size: 14px; }
+    .auto-option-title { font-size: 14px; }
+    .auto-option-sub { font-size: 11.5px; }
+    .channel-error { position: static; max-width: none; margin-top: 4px; }
+    .seg-group { width: 100%; }
+    .seg-btn { flex: 1; font-size: 14px; }
+    .field > button.toggle-btn { width: 100%; font-size: 13px; }
+    #loadBtn { width: 100%; height: 44px; font-size: 14px; letter-spacing: 0.02em; border-radius: 6px; }
+
+    #autoSwitchNote { padding: 6px 14px; }
+    #cors-banner { padding: 10px 14px; }
+
+    .status-bar.visible {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px 8px;
+      padding: 8px 14px 9px;
+    }
+    .status-bar .pulse-live { grid-column: 1; grid-row: 1; }
+    #statusText { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cancelBtn { grid-column: 3; grid-row: 1; height: 30px; padding: 0 14px; border-radius: 6px; background: rgba(255, 92, 92, 0.12); color: var(--error); border: 1px solid var(--error); }
+    #cancelBtn:hover:not(:disabled) { background: rgba(255, 92, 92, 0.2); }
+    .status-bar .progress-track { grid-column: 1 / 3; grid-row: 2; max-width: none; }
+    .status-bar .progress-pct { grid-column: 3; grid-row: 2; text-align: right; min-width: 0; }
+
+    main { padding-bottom: 16px; }
+    .empty-state { padding: 24px 20px; }
+    .w-title { font-size: 17px; line-height: 1.4; font-weight: 600; margin-bottom: 16px; }
+    .w-step { font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+    .w-ready { font-size: 14px; margin: 16px 0 4px; }
+    .t-d { display: none; }
+    .t-m { display: inline; }
+    .bg-row { margin-top: 4px; }
+    .m-start-btn {
+      display: block;
+      width: 100%;
+      height: 48px;
+      margin-top: 14px;
+      padding: 0;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .month-box-header { gap: 8px; align-items: center; min-height: 46px; padding: 0 6px 0 14px; }
+    .month-box-left { display: contents; }
+    .month-box-left > span:not(.chevron) { font-size: 14px; }
+    .month-box-meta { margin-left: auto; order: 2; }
+    .month-box-left > .row-link-btn { order: 3; }
+    .day-header { gap: 8px; align-items: center; min-height: 44px; padding: 0 6px 0 14px; font-size: 12px; }
+    .day-header-left { display: contents; }
+    .day-header .date { font-size: 14px; }
+    .day-header > .meta { margin-left: auto; order: 2; }
+    .day-header-left > .row-link-btn { order: 3; }
+    .row-link-btn { padding: 9px; border-radius: 6px; opacity: 1; }
+    .row-link-btn svg { width: 16px; height: 16px; }
+    .day-empty-note, .day-error-note { padding: 8px 14px 14px; }
+
+    .log-lines { font-size: 11px; line-height: 1.5; padding: 10px 14px; }
+    @supports (text-indent: -2ch each-line) {
+      .log-lines { padding-left: calc(14px + 2ch); text-indent: -2ch each-line; }
+    }
+
+    .row-menu { min-width: 210px; }
+    .row-menu button { font-size: 14px; padding: 11px 12px; gap: 11px; }
+    .row-menu svg { width: 16px; height: 16px; }
+
+    .split-pane { position: fixed; inset: 0; z-index: 30; flex: none; max-width: none; min-width: 0; border-left: none; background: var(--bg); }
+    .split-head { justify-content: flex-start; gap: 6px; padding: 0 12px 0 6px; min-height: 52px; }
+    .split-close { order: -1; padding: 10px; border-radius: 6px; }
+    .split-close svg { display: none; }
+    .split-close::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      margin-left: 4px;
+      border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .split-title { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .split-date { font-size: 14px; }
+    .split-meta { font-size: 11px; }
+
+    footer { padding: 8px 14px; justify-content: center; text-align: center; }
+    #summaryWrap { flex: 1; min-width: 0; justify-content: space-between; gap: 10px; text-align: left; }
+    #summaryText { flex: 1; min-width: 0; }
+    .src-full { display: none; }
+    .src-short { display: inline; }
+    .src-pop { left: auto; right: 12px; width: 250px; }
+    .app:has(#bgToggle) #summaryWrap { display: none; }
+    .app:not(:has(#bgToggle)) .footer-disclaimer { display: none; }
+    .footer-disclaimer { display: block; line-height: 1.7; }
+    .footer-disclaimer .dot:first-of-type { display: block; height: 0; overflow: hidden; font-size: 0; }
+    .footer-github { vertical-align: middle; }
+
+    .confirm-box { padding: 22px 20px; }
+    .confirm-box .btn-group button { flex: 1; padding: 12px 18px; }
+  }
+
+  #aurora-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    display: block;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="aurora-bg" aria-hidden="true"></canvas>
+<pre id="rawView"></pre>
+<div class="app">
+  <div class="m-bar nofilter" id="mBar">
+    <div class="brand-wrap m-logo" id="mLogo" title="Back to the start page">
+      <div class="brand"><span class="accent">Omni</span>Logs</div>
+      <div class="subtitle"><span class="bracket">[</span> Ultimate Twitch Logs Tool <span class="bracket">]</span></div>
+    </div>
+    <div class="m-sbox">
+      <button type="button" class="m-sgo" id="mPill" title="Open search options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
+      <span class="m-sdiv"></span>
+      <button type="button" class="m-sfb" id="mFbtn" title="Filter logs" aria-label="Filter logs" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/></svg><span class="m-dotb"></span></button>
+    </div>
+  </div>
+  <div class="m-frow" id="mFrow"><div><div class="m-fin"><div class="m-fbox" id="mFbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div><button type="button" class="m-fdone" id="mFdone">Done</button></div></div></div>
+  <div class="m-scrim" id="mScrim"></div>
+  <header>
+    <div class="m-grab" id="mGrab"><div class="m-handle"></div>
+      <div class="m-sheet-head"><span>Search options</span><button type="button" id="mSheetClose" title="Close" aria-label="Close search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    </div>
+    <div class="brand-wrap" id="brandWrap" title="Back to the start page">
+      <div class="brand"><span class="accent">Omni</span>Logs</div>
+      <div class="subtitle"><span class="bracket">[</span> Ultimate Twitch Logs Tool <span class="bracket">]</span></div>
+    </div>
+
+    <div class="field f-inst">
+      <label>Instance</label>
+      <div class="instance-picker" id="instancePicker">
+        <button type="button" class="instance-picker-btn" id="instanceBtn" title="Pick an instance">
+          <span class="led" id="instanceBtnLed"></span>
+          <span id="instanceBtnLabel"></span>
+          <span class="auto-badge" id="instanceAutoBadge" title="This instance is picked automatically">AUTO</span>
+          <span class="caret">&#9662;</span>
+        </button>
+        <div class="instance-picker-menu" id="instanceMenu"></div>
+      </div>
+    </div>
+
+    <div class="field f-channel">
+      <label for="channel">Channel (required)</label>
+      <div class="input-wrap">
+        <input id="channel" type="text" title="Enter a channel name or ID" placeholder="channel or id:123" spellcheck="false" autocomplete="off">
+        <button type="button" class="clear-btn" title="Clear" aria-label="Clear channel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="channel-error" id="channelError"></div>
+    </div>
+
+    <div class="field f-user">
+      <label for="username">User (optional)</label>
+      <div class="input-wrap">
+        <input id="username" type="text" title="Narrow the results to one chatter" placeholder="username or id:123" spellcheck="false" autocomplete="off">
+        <button type="button" class="clear-btn" title="Clear" aria-label="Clear username" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="field f-view">
+      <label>View</label>
+      <div class="seg-group" id="viewSeg">
+        <button class="seg-btn active" data-view="day" title="View a single day">Day</button>
+        <button class="seg-btn" data-view="month" title="View a whole month">Month</button>
+        <button class="seg-btn" data-view="year" title="View a whole year">Year</button>
+      </div>
+    </div>
+
+    <div class="field" id="dayField">
+      <label for="day">Date</label>
+      <input id="day" type="date">
+    </div>
+
+    <div class="field" id="monthField">
+      <label for="month">Month</label>
+      <div class="select-wrap">
+        <select id="month"></select>
+        <span class="select-caret" aria-hidden="true">&#9662;</span>
+      </div>
+    </div>
+
+    <div class="field" id="yearField">
+      <label for="year">Year</label>
+      <input id="year" type="number" min="2015" max="2100">
+    </div>
+
+    <div class="field f-sort">
+      <label>Sort</label>
+      <button class="secondary toggle-btn" id="reverseBtn" type="button" title="Switch between newest and oldest first">
+        <span class="arrow" id="reverseArrow">&uarr;</span><span id="reverseLabel">Newest to Oldest</span>
+      </button>
+    </div>
+
+    <div class="field f-load">
+      <label>&nbsp;</label>
+      <button class="primary" id="loadBtn" title="Load logs for the selected dates">LOAD</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="field f-filter">
+      <label for="filter">Filter</label>
+      <div class="input-wrap">
+        <input id="filter" type="text" title="Search within the loaded logs" placeholder="Filter logs..." spellcheck="false" autocomplete="off">
+        <button type="button" class="clear-btn" title="Clear" aria-label="Clear filter" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="autoSwitchNote"></div>
+
+  <div id="cors-banner">
+    Could not reach <code id="corsHost"></code> from this page. Your browser blocked the request, most likely
+    because this instance does not allow requests from other websites (CORS). Reload the page or try again in a moment.
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <span class="pulse-live"></span>
+    <span id="statusText">Loading...</span>
+    <span class="progress-pct" id="progressPct">0%</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <button id="cancelBtn" style="display:none;" title="Cancel loading">Cancel</button>
+  </div>
+
+  <div class="work" id="work">
+    <main id="main"></main>
+    <aside class="split-pane" id="splitPane" aria-label="Day in split view" hidden>
+      <div class="split-head">
+        <div class="split-title"><span class="split-date" id="splitDate"></span><span class="split-meta" id="splitMeta"></span></div>
+        <button type="button" class="split-close" id="splitClose" title="Close split view" aria-label="Close split view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="split-body" id="splitBody"></div>
+    </aside>
+  </div>
+
+  <div class="row-menu" id="rowMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="copy"><span class="mi-icon"></span><span class="mi-label">Copy link</span></button>
+    <button type="button" role="menuitem" data-act="split"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg><span>Open in split view</span></button>
+    <button type="button" role="menuitem" data-act="raw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>Open raw logs</span></button>
+  </div>
+
+  <footer>
+    <span id="summaryWrap">
+      <span class="pulse-live" id="summaryPulse" style="display:none;"></span>
+      <span id="summaryText">No logs loaded yet.</span>
+      <button type="button" class="src-link" id="srcBtn" title="Where the logs came from" aria-haspopup="true" aria-expanded="false" hidden>Sources: <span class="src-full"></span><span class="src-short"></span></button>
+    </span>
+    <span class="footer-disclaimer">
+      Not affiliated with Twitch or its creators. <span class="dot">•</span> <span id="current-year">2026</span> OmniLogs <span class="dot">•</span>
+      <a class="footer-github" href="https://github.com/omnilogs/omnilogs.github.io" target="_blank" rel="noopener noreferrer" title="Check it out on GitHub" aria-label="Check it out on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </span>
+    <div class="src-pop" id="srcPop" hidden><h4>Sources for this search</h4><div class="src-list"></div><div class="src-sep"></div><p class="src-note"></p></div>
+  </footer>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h2>⚠️ Large Filter Result</h2>
+    <p>Your filter matches <strong id="matchCount">0</strong> lines.</p>
+    <p>Showing this many results may slow down the page and use a lot of memory.</p>
+    <p>Do you want to continue?</p>
+    <div class="btn-group">
+      <button class="btn-cancel" id="confirmCancel">Cancel</button>
+      <button class="btn-confirm" id="confirmOk">Yes, show all</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  if (document.documentElement.classList.contains('raw-mode')) {
+    document.getElementById('rawView').textContent = window.__omniRawText;
+    return;
+  }
+  const HEALTH_URL = 'https://logs.zonian.dev/health';
+  const NO_INSTANCES_MESSAGE = 'No instances are available right now. Reload the page to try again.';
+
+  let INSTANCES = [];
+  let instanceListLoaded = false;
+  let resolveInstancesReady;
+  const instancesReady = new Promise(resolve => { resolveInstancesReady = resolve; });
+
+  function isIdInput(str) {
+    return /^id:\s*\d+$/i.test(str.trim());
+  }
+  function extractId(str) {
+    const match = str.trim().match(/^id:\s*(\d+)$/i);
+    return match ? match[1] : null;
+  }
+
+  const instanceBtn = document.getElementById('instanceBtn');
+  const instanceBtnLed = document.getElementById('instanceBtnLed');
+  const instanceBtnLabel = document.getElementById('instanceBtnLabel');
+  const instanceAutoBadge = document.getElementById('instanceAutoBadge');
+  const instanceMenu = document.getElementById('instanceMenu');
+  const instancePicker = document.getElementById('instancePicker');
+  const monthSelect = document.getElementById('month');
+  const yearInput = document.getElementById('year');
+  const dayInput = document.getElementById('day');
+  const channelInput = document.getElementById('channel');
+  const channelError = document.getElementById('channelError');
+  const usernameInput = document.getElementById('username');
+  const loadBtn = document.getElementById('loadBtn');
+  const filterInput = document.getElementById('filter');
+  const main = document.getElementById('main');
+  const statusBar = document.getElementById('statusBar');
+  const statusText = document.getElementById('statusText');
+  const progressFill = document.getElementById('progressFill');
+  const progressPct = document.getElementById('progressPct');
+  const summaryText = document.getElementById('summaryText');
+  const summaryPulse = document.getElementById('summaryPulse');
+  const srcBtn = document.getElementById('srcBtn');
+  const srcPop = document.getElementById('srcPop');
+  let sourcesInfo = null;
+  const corsBanner = document.getElementById('cors-banner');
+  const corsHost = document.getElementById('corsHost');
+  const viewSeg = document.getElementById('viewSeg');
+  const dayField = document.getElementById('dayField');
+  const monthField = document.getElementById('monthField');
+  const yearField = document.getElementById('yearField');
+  const reverseBtn = document.getElementById('reverseBtn');
+  const reverseArrow = document.getElementById('reverseArrow');
+  const reverseLabel = document.getElementById('reverseLabel');
+  const autoSwitchNote = document.getElementById('autoSwitchNote');
+  const brandWrap = document.getElementById('brandWrap');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const currentYearSpan = document.getElementById('current-year');
+
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const matchCountSpan = document.getElementById('matchCount');
+  const confirmOkBtn = document.getElementById('confirmOk');
+  const confirmCancelBtn = document.getElementById('confirmCancel');
+
+  if (currentYearSpan) {
+    currentYearSpan.textContent = new Date().getUTCFullYear();
+  }
+
+  const MONTHS = ["January","February","March","April","May","June",
+                  "July","August","September","October","November","December"];
+  MONTHS.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = i + 1;
+    opt.textContent = m;
+    monthSelect.appendChild(opt);
+  });
+
+  let instanceOptionEls = [];
+  let autoRowEl = null;
+  let selectedInstanceIdx = 0;
+  let instanceStatuses = [];
+  let channelListCache = new Map();
+  let channelListPromises = new Map();
+  let lastCheckedChannel = null;
+  let lastCheckResult = null;
+  let manualPick = null;
+  let loadMiss = new Set();
+  const loadOk = new Set();
+  const channelConfirmed = new Set();
+  const channelListFailedAt = new Map();
+  let missKey = '';
+  let hasSearched = false;
+  let searchedChannel = '';
+  let inflightCheck = null;
+
+  function normalizedChannelInput() {
+    const value = channelInput.value.trim().replace(/^@/, '').toLowerCase();
+    return isIdInput(value) ? `id:${extractId(value)}` : value;
+  }
+
+  function normalizedUserInput() {
+    return usernameInput.value.trim().replace(/^@/, '').toLowerCase();
+  }
+
+  const availCache = new Map();
+  const hostLatency = new Map();
+  const listUnsupported = new Set();
+  const idListUnsupported = new Set();
+  const listMiss = new Set();
+  let availChannel = '';
+  let userAvailTimer = null;
+
+  function availKey(host, channel, user) {
+    return `${host}|${channel}|${user}`;
+  }
+
+  function recordLatency(host, ms) {
+    const samples = hostLatency.get(host) || [];
+    samples.push(ms);
+    if (samples.length > 5) samples.shift();
+    hostLatency.set(host, samples);
+  }
+
+  function hostSpeed(host) {
+    const samples = hostLatency.get(host);
+    if (!samples || !samples.length) return Infinity;
+    return Math.floor(samples.reduce((sum, ms) => sum + ms, 0) / samples.length / 100);
+  }
+
+  function parseAvailableLogs(data) {
+    const arr = data && Array.isArray(data.availableLogs) ? data.availableLogs : null;
+    if (!arr) return null;
+    const days = new Set();
+    const months = new Set();
+    const years = new Set();
+    let hasDays = false;
+    for (const e of arr) {
+      if (!e || typeof e !== 'object') return null;
+      const y = parseInt(e.year, 10);
+      const m = parseInt(e.month, 10);
+      if (!y || !m) return null;
+      years.add(y);
+      months.add(y * 100 + m);
+      const d = parseInt(e.day, 10);
+      if (d) {
+        days.add(y * 10000 + m * 100 + d);
+        hasDays = true;
+      }
+    }
+    return { days, months, years, hasDays };
+  }
+
+  const availInflight = new Map();
+  const availFailure = new Map();
+  const idFailedAt = new Map();
+  function fetchAvailability(host, channel, user) {
+    const key = availKey(host, isIdInput(channel) ? `id:${extractId(channel)}` : channel, user);
+    const cached = availCache.get(key);
+    if (cached && Date.now() - cached.at < 300000) return Promise.resolve(cached);
+    let pending = availInflight.get(key);
+    if (!pending) {
+      pending = requestAvailability(host, channel, user).finally(() => availInflight.delete(key));
+      availInflight.set(key, pending);
+    }
+    return pending;
+  }
+
+  async function requestAvailability(host, channel, user) {
+    const isIdChannel = isIdInput(channel);
+    const channelKey = isIdChannel ? `id:${extractId(channel)}` : channel;
+    const key = availKey(host, channelKey, user);
+    const cached = availCache.get(key);
+    if (cached && Date.now() - cached.at < 300000) return cached;
+    const fail = kind => {
+      availFailure.set(key, kind);
+      if (isIdChannel) idFailedAt.set(key, Date.now());
+      return null;
+    };
+    if (listUnsupported.has(host) || (isIdChannel && idListUnsupported.has(host))) return fail('noreport');
+    if (isIdChannel && availFailure.has(key) && Date.now() - (idFailedAt.get(key) || 0) < 60000) return null;
+    const startedAt = performance.now();
+    let url = isIdChannel
+      ? `https://${host}/list?channelid=${encodeURIComponent(extractId(channel))}`
+      : `https://${host}/list?channel=${encodeURIComponent(channel)}`;
+    if (user) url += isIdInput(user) ? `&userid=${encodeURIComponent(extractId(user))}` : `&user=${encodeURIComponent(user)}`;
+    try {
+      const res = await fetchWithTimeout(url, 8000);
+      if (res.status === 405 || res.status === 501) { (isIdChannel ? idListUnsupported : listUnsupported).add(host); return fail('noreport'); }
+      if (res.status === 404) {
+        let body = null;
+        try { body = await res.json(); } catch (_) {}
+        if (body && typeof body === 'object' && !Array.isArray(body) && typeof body.message === 'string') {
+          const rec = { state: 'empty', days: new Set(), months: new Set(), years: new Set(), hasDays: false, at: Date.now() };
+          availCache.set(key, rec);
+          availFailure.delete(key);
+          idFailedAt.delete(key);
+          return rec;
+        }
+        return fail('noreport');
+      }
+      if (!res.ok) return fail('noreport');
+      let data;
+      try {
+        data = await res.json();
+      } catch (_) {
+        (isIdChannel ? idListUnsupported : listUnsupported).add(host);
+        return fail('noreport');
+      }
+      const parsed = parseAvailableLogs(data);
+      if (!parsed) { (isIdChannel ? idListUnsupported : listUnsupported).add(host); return fail('noreport'); }
+      const rec = Object.assign({ state: parsed.months.size ? 'ok' : 'empty', at: Date.now() }, parsed);
+      availCache.set(key, rec);
+      availFailure.delete(key);
+      idFailedAt.delete(key);
+      if (!user) recordLatency(host, performance.now() - startedAt);
+      return rec;
+    } catch (err) {
+      return fail(err && err.name === 'AbortError' ? 'noreport' : 'unreachable');
+    }
+  }
+
+  function currentPeriodSpec() {
+    if (currentView === 'day') {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayInput.value);
+      return m ? { view: 'day', y: +m[1], m: +m[2], d: +m[3] } : null;
+    }
+    const y = parseInt(yearInput.value, 10);
+    if (!y) return null;
+    if (currentView === 'month') return { view: 'month', y, m: parseInt(monthSelect.value, 10) };
+    return { view: 'year', y };
+  }
+
+  function periodMatches(rec, spec) {
+    if (spec.view === 'year') return rec.years.has(spec.y);
+    if (spec.view === 'month' || !rec.hasDays) return rec.months.has(spec.y * 100 + spec.m);
+    return rec.days.has(spec.y * 10000 + spec.m * 100 + spec.d);
+  }
+
+  function hasPeriodLogs(host, spec, channel, user) {
+    const ch = availCache.get(availKey(host, channel, ''));
+    if (ch && !periodMatches(ch, spec)) return false;
+    if (user) {
+      const u = availCache.get(availKey(host, channel, user));
+      if (u && !periodMatches(u, spec)) return false;
+    }
+    return true;
+  }
+
+  function recomputeListMisses() {
+    const spec = currentPeriodSpec();
+    const before = [...listMiss];
+    listMiss.clear();
+    if (spec) {
+      const channel = normalizedChannelInput();
+      const user = normalizedUserInput();
+      INSTANCES.forEach((inst, idx) => {
+        if (instanceStatuses[idx] === 'available' && !hasPeriodLogs(inst.host, spec, channel, user)) listMiss.add(idx);
+      });
+    }
+    before.forEach(refreshInstanceLed);
+    listMiss.forEach(refreshInstanceLed);
+  }
+
+  async function verifyUserAvailability() {
+    recomputeListMisses();
+    const channel = normalizedChannelInput();
+    const user = normalizedUserInput();
+    if (!channel || isIdInput(channel) || !user) return;
+    const targets = INSTANCES.map((_, idx) => idx).filter(idx => instanceStatuses[idx] === 'available' && !listMiss.has(idx));
+    await Promise.all(targets.map(async idx => {
+      await fetchAvailability(INSTANCES[idx].host, channel, user);
+      if (normalizedChannelInput() === channel && normalizedUserInput() === user) {
+        recomputeListMisses();
+        reselectBestIfNeeded();
+      }
+    }));
+  }
+
+  function resetInstanceState(instances) {
+    instanceStatuses = new Array(instances.length).fill('idle');
+    manualPick = null;
+    loadMiss.clear();
+    loadOk.clear();
+    channelConfirmed.clear();
+    channelListFailedAt.clear();
+    missKey = '';
+    channelListCache.clear();
+    channelListPromises.clear();
+    lastCheckedChannel = null;
+    lastCheckResult = null;
+  }
+
+  function rebuildInstanceOptions(instances) {
+    resetInstanceState(instances);
+    instanceMenu.innerHTML = '';
+    instanceOptionEls = [];
+    autoRowEl = document.createElement('div');
+    autoRowEl.className = 'instance-option auto-option';
+    autoRowEl.title = 'Automatically pick the best instance for each search';
+    autoRowEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#b48cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg><span class="auto-option-text"><span class="auto-option-title">Automatic</span><span class="auto-option-sub">Best match for each search</span></span>';
+    autoRowEl.addEventListener('click', onAutoClicked);
+    instanceMenu.appendChild(autoRowEl);
+    instances.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'instance-option';
+      const led = document.createElement('span');
+      led.className = 'led';
+      const label = document.createElement('span');
+      label.textContent = p.label;
+      row.appendChild(led);
+      row.appendChild(label);
+      row.title = instanceTitleFor(i);
+      row.addEventListener('click', () => onInstanceClicked(i));
+      instanceMenu.appendChild(row);
+      instanceOptionEls.push({ rowEl: row, ledEl: led });
+    });
+    if (selectedInstanceIdx >= instances.length) selectedInstanceIdx = 0;
+    selectInstance(selectedInstanceIdx);
+  }
+
+  function selectInstance(idx) {
+    if (!INSTANCES.length) {
+      selectedInstanceIdx = 0;
+      instanceBtnLabel.textContent = instanceListLoaded ? 'No instances available' : 'Loading instances...';
+      instanceBtnLed.className = 'led';
+      updateAutoUi();
+      return;
+    }
+    if (idx >= INSTANCES.length) idx = 0;
+    selectedInstanceIdx = idx;
+    instanceBtnLabel.textContent = INSTANCES[idx].label;
+    instanceBtnLed.className = instanceOptionEls[idx]?.ledEl.className || 'led';
+    instanceOptionEls.forEach((o, i) => o.rowEl.classList.toggle('selected', i === idx));
+    updateAutoUi();
+  }
+
+  function isManualActive() {
+    return !!(manualPick && manualPick.channel === normalizedChannelInput() && manualPick.idx < INSTANCES.length);
+  }
+
+  function updateAutoUi() {
+    const auto = INSTANCES.length > 0 && !isManualActive();
+    instanceAutoBadge.classList.toggle('visible', auto);
+    if (autoRowEl) autoRowEl.classList.toggle('active', auto);
+  }
+
+  function bestAvailableIdx() {
+    const candidates = sortInstancesByRank(instanceStatuses
+      .map((state, idx) => (state === 'available' && !isPeriodMiss(idx) ? idx : -1))
+      .filter(idx => idx !== -1));
+    return candidates.length ? candidates[0] : -1;
+  }
+
+  function reselectBestIfNeeded() {
+    if (manualPick || loading || (hasSearched && searchedChannel === normalizedChannelInput()) || channelInput.classList.contains('checking')) return;
+    const best = bestAvailableIdx();
+    if (best === -1) return;
+    const current = selectedInstanceIdx;
+    const currentOk = instanceStatuses[current] === 'available' && !isPeriodMiss(current);
+    if (!currentOk || compareRank(instanceRank(best), instanceRank(current)) < 0) {
+      selectInstance(best);
+      autoSwitchNote.textContent = `Auto-selected ${INSTANCES[best].label} as the best instance for this channel.`;
+      autoSwitchNote.style.display = 'block';
+    }
+  }
+
+  function onInstanceClicked(i) {
+    closeInstanceMenu();
+    if (loading || loadBtn.disabled) return;
+    if (i === selectedInstanceIdx) return;
+    selectInstance(i);
+    autoSwitchNote.style.display = 'none';
+    manualPick = { idx: i, channel: normalizedChannelInput() };
+    updateAutoUi();
+    if (hasSearched && manualPick.channel) loadRange();
+  }
+
+  function onAutoClicked() {
+    closeInstanceMenu();
+    if (loading || loadBtn.disabled) return;
+    if (!isManualActive()) return;
+    manualPick = null;
+    const channel = normalizedChannelInput();
+    if (hasSearched && channel) {
+      updateAutoUi();
+      loadRange();
+      return;
+    }
+    const best = bestAvailableIdx();
+    if (best !== -1) {
+      selectInstance(best);
+      autoSwitchNote.textContent = `Auto-selected ${INSTANCES[best].label} as the best instance for this channel.`;
+      autoSwitchNote.style.display = 'block';
+    } else {
+      autoSwitchNote.style.display = 'none';
+      if (channel) {
+        if (isIdInput(channel)) checkIdInstances(channel);
+        else ensureChecked(channel);
+      }
+    }
+    updateAutoUi();
+  }
+
+  async function probeInstance(host) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchWithTimeout(`https://${host}/list?channel=twitch`, 8000);
+        try { if (res.body) res.body.cancel(); } catch (_) {}
+        return true;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return true;
+      }
+    }
+    return false;
+  }
+
+  async function fetchHealthHosts() {
+    const res = await fetchWithTimeout(HEALTH_URL, 10000, undefined, { mode: 'cors' });
+    if (!res.ok) throw new Error('Instances fetch failed');
+    const data = await res.json();
+    const map = data && data.instances && typeof data.instances === 'object' && !Array.isArray(data.instances) ? data.instances : null;
+    if (!map) throw new Error('Unexpected instances response');
+    return Object.keys(map).filter(host => host && Number(map[host]) > 0);
+  }
+
+  async function refreshInstanceList() {
+    let hosts = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        hosts = await fetchHealthHosts();
+        break;
+      } catch (e) {
+        console.warn('Failed to fetch instances:', e);
+        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+    }
+    if (hosts.length) {
+      const reachable = await Promise.all(hosts.map(probeInstance));
+      hosts = hosts.filter((_, i) => reachable[i]);
+    }
+    hosts.sort((a, b) => a.localeCompare(b));
+    INSTANCES = hosts.map(host => ({ label: host, host }));
+    instanceListLoaded = true;
+    rebuildInstanceOptions(INSTANCES);
+    resolveInstancesReady();
+  }
+
+  rebuildInstanceOptions(INSTANCES);
+  refreshInstanceList();
+
+  function toggleInstanceMenu() {
+    if (instanceBtn.disabled || !INSTANCES.length) return;
+    instanceMenu.classList.toggle('open');
+    instanceBtn.classList.toggle('open');
+  }
+  function closeInstanceMenu() {
+    instanceMenu.classList.remove('open');
+    instanceBtn.classList.remove('open');
+  }
+  instanceBtn.addEventListener('click', toggleInstanceMenu);
+  document.addEventListener('click', e => { if (!instancePicker.contains(e.target)) closeInstanceMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInstanceMenu(); });
+
+  function setDefaultDates() {
+    const { year, month, day } = getUTCToday();
+    dayInput.value = `${year}-${pad(month)}-${pad(day)}`;
+    monthSelect.value = month;
+    yearInput.value = year;
+  }
+  setDefaultDates();
+
+  let currentView = 'day';
+  let reverseOrder = true;
+  let currentChannel = '';
+  let currentUsername = '';
+  let currentUserMode = false;
+  let currentLabel = '';
+  let dateList = [];
+  let dayResults = [];
+  let slotEls = [];
+  let monthGroups = [];
+  let idxToGroup = [];
+  let loading = false;
+  let loadToken = 0;
+
+  let cancelRequested = false;
+  let activeAbortController = null;
+
+  let pendingFilterQuery = null;
+  let currentFilterQuery = '';
+
+  function setLoadButtonLoading(state) {
+    if (state) {
+      loadBtn.classList.add('loading');
+      loadBtn.disabled = true;
+    } else {
+      loadBtn.classList.remove('loading');
+      loadBtn.disabled = false;
+    }
+  }
+
+  function daysInMonth(year, month) { return new Date(year, month, 0).getDate(); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
+
+  function getUTCToday() {
+    const now = new Date();
+    return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, day: now.getUTCDate() };
+  }
+  function utcMidnight(year, month, day) {
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+  function ordinal(n) {
+    const s = ['th', 'st', 'nd', 'rd'];
+    const v = n % 100;
+    return s[(v - 20) % 10] || s[v] || s[0];
+  }
+  const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+  const weekdayCache = new Map();
+  function dayOfWeek(year, month, day) {
+    const key = year * 10000 + month * 100 + day;
+    let label = weekdayCache.get(key);
+    if (label === undefined) {
+      label = weekdayFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+      weekdayCache.set(key, label);
+    }
+    return label;
+  }
+  function labelForItem(item) {
+    if (item.day !== null && item.day !== undefined) {
+      const dateStr = `${item.year}-${pad(item.month)}-${pad(item.day)}`;
+      return `${dateStr}  (${dayOfWeek(item.year, item.month, item.day)})`;
+    }
+    return `${MONTHS[item.month - 1]} ${item.year}`;
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function buildShareUrl(item) {
+    const params = new URLSearchParams();
+    params.set('channel', currentChannel);
+    if (currentUsername) params.set('username', currentUsername);
+    if (item) {
+      if (item.day !== null && item.day !== undefined) {
+        params.set('view', 'day');
+        params.set('date', `${item.year}-${pad(item.month)}-${pad(item.day)}`);
+      } else {
+        params.set('view', 'month');
+        params.set('date', `${item.year}-${pad(item.month)}`);
+      }
+    } else {
+      params.set('view', currentView);
+      if (currentView === 'day') {
+        if (dateList[0]) params.set('date', `${dateList[0].year}-${pad(dateList[0].month)}-${pad(dateList[0].day)}`);
+      } else if (currentView === 'month') {
+        params.set('date', `${yearInput.value}-${pad(parseInt(monthSelect.value, 10))}`);
+      } else {
+        params.set('date', `${yearInput.value}`);
+      }
+    }
+    const url = new URL(window.location.href);
+    url.search = params.toString();
+    url.hash = '';
+    return url.toString();
+  }
+
+  function applySharedLinkIfPresent() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('channel')) return false;
+
+    const validViews = ['day', 'month', 'year'];
+    const view = validViews.includes(params.get('view')) ? params.get('view') : 'month';
+    const date = params.get('date') || '';
+
+    channelInput.value = params.get('channel') || '';
+    usernameInput.value = params.get('username') || '';
+    setView(view);
+
+    if (view === 'day') {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) dayInput.value = date;
+    } else if (view === 'month') {
+      const m = date.match(/^(\d{4})-(\d{2})$/);
+      if (m) {
+        yearInput.value = m[1];
+        monthSelect.value = String(parseInt(m[2], 10));
+      }
+    } else if (view === 'year') {
+      if (/^\d{4}$/.test(date)) yearInput.value = date;
+    }
+    return true;
+  }
+
+  async function copyTextToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        return true;
+      } catch (err2) {
+        return false;
+      }
+    }
+  }
+
+  const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+  const ICON_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>';
+  const linkIconTemplate = document.createElement('template');
+  linkIconTemplate.innerHTML = ICON_LINK;
+  function createRowLinkBtn(item) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-link-btn';
+    const isDay = item.day !== null && item.day !== undefined;
+    btn.title = `Copy link to this ${isDay ? 'day' : 'month'}`;
+    btn.appendChild(linkIconTemplate.content.cloneNode(true));
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const ok = await copyTextToClipboard(buildShareUrl(item));
+      btn.innerHTML = ok ? ICON_CHECK : ICON_X;
+      btn.classList.add(ok ? 'link-ok' : 'link-fail');
+      setTimeout(() => {
+        btn.innerHTML = ICON_LINK;
+        btn.classList.remove('link-ok', 'link-fail');
+      }, 1200);
+    });
+    return btn;
+  }
+
+  const dotsIconTemplate = document.createElement('template');
+  dotsIconTemplate.innerHTML = ICON_DOTS;
+  const rowMenu = document.getElementById('rowMenu');
+  const rowMenuRaw = rowMenu.querySelector('[data-act="raw"]');
+  const rowMenuSplit = rowMenu.querySelector('[data-act="split"]');
+  const rowMenuCopy = rowMenu.querySelector('[data-act="copy"]');
+  const rowMenuCopyIcon = rowMenuCopy.querySelector('.mi-icon');
+  const rowMenuCopyLabel = rowMenuCopy.querySelector('.mi-label');
+  const splitPane = document.getElementById('splitPane');
+  const splitDate = document.getElementById('splitDate');
+  const splitMeta = document.getElementById('splitMeta');
+  const splitBody = document.getElementById('splitBody');
+  let rowMenuItem = null;
+  let rowMenuBtn = null;
+  let rowMenuTimer = null;
+  let splitKey = null;
+
+  function itemKey(item) { return item.year * 10000 + item.month * 100 + (item.day || 0); }
+
+  function findItemIndex(item) {
+    const key = itemKey(item);
+    for (let i = 0; i < dateList.length; i++) {
+      if (itemKey(dateList[i]) === key) return i;
+    }
+    return -1;
+  }
+
+  const rawEntries = new Map();
+  let rawSeq = 0;
+  window.__omniRaw = (token) => {
+    const make = rawEntries.get(token);
+    return make ? make() : null;
+  };
+  function openRawLogs(item, result) {
+    if (location.protocol === 'file:') {
+      window.open(dayTextUrl(result), '_blank');
+      return;
+    }
+    const token = (++rawSeq) + '-' + Date.now().toString(36);
+    const rev = reverseOrder;
+    rawEntries.set(token, () => (rev ? result.lines.slice().reverse() : result.lines).join('\n') + '\n');
+    if (rawEntries.size > 30) rawEntries.delete(rawEntries.keys().next().value);
+    const url = new URL(buildShareUrl(item));
+    url.searchParams.set('raw', token);
+    window.open(url.toString(), '_blank');
+  }
+
+  const dayTextUrls = new WeakMap();
+  function dayTextUrl(result) {
+    let urls = dayTextUrls.get(result);
+    if (!urls) { urls = {}; dayTextUrls.set(result, urls); }
+    const k = reverseOrder ? 'r' : 'f';
+    if (!urls[k]) {
+      const lines = reverseOrder ? result.lines.slice().reverse() : result.lines;
+      urls[k] = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
+    }
+    return urls[k];
+  }
+
+  function resetRowMenuCopy() {
+    clearTimeout(rowMenuTimer);
+    rowMenuCopy.classList.remove('link-ok', 'link-fail');
+    rowMenuCopyIcon.innerHTML = ICON_LINK;
+    rowMenuCopyLabel.textContent = 'Copy link';
+  }
+  function closeRowMenu(refocus) {
+    if (rowMenu.hidden) return;
+    clearTimeout(rowMenuTimer);
+    rowMenu.hidden = true;
+    if (rowMenuBtn) {
+      rowMenuBtn.setAttribute('aria-expanded', 'false');
+      if (refocus) rowMenuBtn.focus();
+    }
+    rowMenuItem = null;
+    rowMenuBtn = null;
+  }
+  function openRowMenu(btn, item, withSplit) {
+    if (!rowMenu.hidden && rowMenuBtn === btn) { closeRowMenu(); return; }
+    closeRowMenu();
+    resetRowMenuCopy();
+    const idx = findItemIndex(item);
+    const hasLogs = idx >= 0 && !!dayResults[idx] && dayResults[idx].status === 'ok';
+    rowMenuSplit.hidden = !withSplit;
+    rowMenuRaw.disabled = !hasLogs;
+    rowMenuSplit.disabled = !hasLogs;
+    rowMenuItem = item;
+    rowMenuBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    rowMenu.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const mw = rowMenu.offsetWidth;
+    const mh = rowMenu.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+    let top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    rowMenu.style.left = left + 'px';
+    rowMenu.style.top = top + 'px';
+    rowMenu.querySelector('button:not([hidden]):not(:disabled)').focus();
+  }
+
+  function createRowMenuBtn(item, withSplit) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-link-btn row-menu-btn';
+    btn.title = item.day === null || item.day === undefined ? 'Open this month or copy its link' : 'Open this day or copy its link';
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.appendChild(dotsIconTemplate.content.cloneNode(true));
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openRowMenu(btn, item, withSplit);
+    });
+    return btn;
+  }
+
+  rowMenu.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || !rowMenuItem) return;
+    const item = rowMenuItem;
+    const act = b.dataset.act;
+    if (act === 'raw') {
+      closeRowMenu();
+      const idx = findItemIndex(item);
+      const result = idx >= 0 ? dayResults[idx] : null;
+      if (result && result.status === 'ok') openRawLogs(item, result);
+    } else if (act === 'split') {
+      closeRowMenu();
+      openSplit(item);
+    } else if (act === 'copy') {
+      const ok = await copyTextToClipboard(buildShareUrl(item));
+      if (rowMenuItem !== item) return;
+      rowMenuCopy.classList.add(ok ? 'link-ok' : 'link-fail');
+      rowMenuCopyIcon.innerHTML = ok ? ICON_CHECK : ICON_X;
+      rowMenuCopyLabel.textContent = ok ? 'Link copied' : 'Could not copy';
+      clearTimeout(rowMenuTimer);
+      rowMenuTimer = setTimeout(() => closeRowMenu(true), 900);
+    }
+  });
+  rowMenu.addEventListener('keydown', (e) => {
+    const btns = Array.from(rowMenu.querySelectorAll('button:not([hidden]):not(:disabled)'));
+    const i = btns.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); btns[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); btns[btns.length - 1].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRowMenu(true); }
+    else if (e.key === 'Tab') closeRowMenu();
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (rowMenu.hidden || rowMenu.contains(e.target) || (rowMenuBtn && rowMenuBtn.contains(e.target))) return;
+    closeRowMenu();
+  });
+  window.addEventListener('scroll', () => closeRowMenu(), true);
+  window.addEventListener('resize', () => closeRowMenu());
+  window.addEventListener('blur', () => closeRowMenu());
+
+  function markSplitRows() {
+    for (let i = 0; i < slotEls.length; i++) {
+      const slot = slotEls[i];
+      const item = dateList[i];
+      if (!slot || !item) continue;
+      slot.header.classList.toggle('split-active', splitKey !== null && itemKey(item) === splitKey);
+    }
+    monthGroups.forEach(group => {
+      if (!group) return;
+      const item = currentUserMode && group.indices.length === 1 ? dateList[group.indices[0]] : null;
+      group.el.firstElementChild.classList.toggle('split-active', !!item && splitKey !== null && itemKey(item) === splitKey);
+    });
+  }
+  function closeSplit() {
+    if (splitKey === null) return;
+    splitKey = null;
+    splitPane.hidden = true;
+    splitBody.textContent = '';
+    markSplitRows();
+  }
+  function refreshSplit() {
+    if (splitKey === null) return;
+    let idx = -1;
+    for (let i = 0; i < dateList.length; i++) {
+      if (itemKey(dateList[i]) === splitKey) { idx = i; break; }
+    }
+    const result = idx >= 0 ? dayResults[idx] : null;
+    if (!result || result.status !== 'ok') { closeSplit(); return; }
+    const q = filterInput.value.trim();
+    splitBody.textContent = '';
+    const shown = renderDayBody(splitBody, result.lines, q);
+    if (q && shown === 0) {
+      const note = document.createElement('div');
+      note.className = 'day-empty-note';
+      note.textContent = 'No lines match your filter.';
+      splitBody.appendChild(note);
+    }
+    splitDate.textContent = labelForItem(dateList[idx]);
+    splitMeta.textContent = q ? `${shown} of ${plural(result.lines.length, 'line')}` : plural(result.lines.length, 'line');
+  }
+  function openSplit(item) {
+    splitKey = itemKey(item);
+    splitPane.hidden = false;
+    refreshSplit();
+    splitBody.scrollTop = 0;
+    markSplitRows();
+  }
+  document.getElementById('splitClose').addEventListener('click', closeSplit);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || splitKey === null || !rowMenu.hidden) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+    if (confirmOverlay.classList.contains('visible')) return;
+    closeSplit();
+  });
+
+  function fetchWithTimeout(url, ms, abortSignal, init) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), ms);
+    if (abortSignal) {
+      if (abortSignal.aborted) controller.abort();
+      else abortSignal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+    return fetch(url, Object.assign({ signal: controller.signal }, init)).finally(() => clearTimeout(timeoutId));
+  }
+  function hasLoadedLogs() {
+    for (let i = 0; i < dayResults.length; i++) {
+      const r = dayResults[i];
+      if (r && r.status === 'ok') return true;
+    }
+    return false;
+  }
+  function setControlsDisabled(disabled) {
+    instanceBtn.disabled = disabled;
+    channelInput.disabled = disabled;
+    usernameInput.disabled = disabled;
+    monthSelect.disabled = disabled;
+    yearInput.disabled = disabled;
+    dayInput.disabled = disabled;
+    viewSeg.querySelectorAll('.seg-btn').forEach(b => b.disabled = disabled);
+    filterInput.disabled = disabled || !hasLoadedLogs();
+  }
+
+  const rootEl = document.documentElement;
+  function syncBgToggle() {
+    const sw = document.getElementById('bgToggle');
+    if (!sw) return;
+    const animated = !rootEl.classList.contains('bg-plain');
+    const tip = animated ? 'Turn off animated background' : 'Turn on animated background';
+    sw.setAttribute('aria-checked', String(animated));
+    sw.title = tip;
+    const lab = sw.parentElement.querySelector('label');
+    if (lab) lab.title = tip;
+  }
+  function setBackground(animated) {
+    rootEl.classList.toggle('bg-plain', !animated);
+    try { localStorage.setItem('omnilogs-bg', animated ? 'animated' : 'plain'); } catch (e) {}
+    syncBgToggle();
+    document.dispatchEvent(new Event('bgchange'));
+  }
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('#bgToggle')) setBackground(rootEl.classList.contains('bg-plain'));
+  });
+
+  function showEmptyState(html) {
+    closeSplit();
+    main.innerHTML = `<div class="empty-state">${html}</div>`;
+    syncBgToggle();
+  }
+
+  const welcomeText = `
+    <div class="w-in">
+      <div class="w-title">Search Twitch chat logs across all instances in one place.</div>
+      <p class="w-step"><b>1.</b> Enter a channel or ID (like id:123). Add an optional username to see a specific user's messages (leave blank to show all logs in the channel).</p>
+      <p class="w-step"><b>2.</b> Choose your view (Day, Month, Year) and click LOAD.</p>
+      <p class="w-step"><b>3.</b> OmniLogs picks the best instances for every search and combines their logs for you.</p>
+      <p class="w-step"><b>4.</b> Use the <span class="t-d">filter box</span><span class="t-m">filter button</span> to search within the logs.</p>
+      <div class="w-ready">Ready? <span class="cursor-pulse"></span></div>
+      <div class="bg-row">
+        <label for="bgToggle">Animated background</label>
+        <button type="button" class="bg-switch" id="bgToggle" role="switch"></button>
+      </div>
+      <button type="button" class="m-start-btn" id="mStart">Start searching</button>
+    </div>
+  `;
+  showEmptyState(welcomeText);
+  filterInput.disabled = true;
+
+  function setView(view) {
+    currentView = view;
+    viewSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    dayField.classList.toggle('hidden-field', view !== 'day');
+    monthField.classList.toggle('hidden-field', view !== 'month');
+    yearField.classList.toggle('hidden-field', view === 'day');
+    loadBtn.textContent = 'LOAD';
+  }
+  viewSeg.addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn || btn.disabled) return;
+    setView(btn.dataset.view);
+  });
+  setView('day');
+
+  if (applySharedLinkIfPresent()) {
+    setTimeout(() => {
+      loadRange().catch(err => console.error('OmniLogs: auto-load from link failed', err));
+    }, 0);
+  }
+
+  function setReverse(rev) {
+    reverseOrder = rev;
+    reverseArrow.innerHTML = rev ? '&uarr;' : '&darr;';
+    reverseLabel.textContent = rev ? 'Newest to Oldest' : 'Oldest to Newest';
+    if (dateList.length) renderMain();
+  }
+  reverseBtn.addEventListener('click', () => { if (!loading) setReverse(!reverseOrder); });
+  setReverse(true);
+
+  function ledClassForState(state) {
+    if (state === 'checking') return 'led checking';
+    if (state === 'available') return 'led on-green';
+    if (state === 'blocked') return 'led on-amber';
+    if (state === 'idle') return 'led';
+    return 'led on-red';
+  }
+  function isPeriodMiss(idx) {
+    return listMiss.has(idx) || loadMiss.has(idx);
+  }
+  function isPeriodVerified(idx) {
+    const inst = INSTANCES[idx];
+    return loadOk.has(idx) || (!!inst && availCache.has(availKey(inst.host, normalizedChannelInput(), '')));
+  }
+  function instanceTier(idx) {
+    return isPeriodVerified(idx) ? 0 : channelConfirmed.has(idx) ? 1 : 2;
+  }
+  function instanceCoverage(idx) {
+    const none = { count: -1, earliest: Infinity };
+    const inst = INSTANCES[idx];
+    if (!inst) return none;
+    const channel = normalizedChannelInput();
+    const user = normalizedUserInput();
+    let rec = availCache.get(availKey(inst.host, channel, ''));
+    if (user) {
+      const userRec = availCache.get(availKey(inst.host, channel, user));
+      if (userRec && userRec.state === 'ok') rec = userRec;
+    }
+    if (!rec || rec.state !== 'ok') return none;
+    const spec = currentPeriodSpec();
+    let count = 0;
+    let earliest = Infinity;
+    if (rec.hasDays) {
+      for (const k of rec.days) {
+        if (k < earliest) earliest = k;
+        if (!spec) count++;
+        else if (spec.view === 'year') { if (Math.floor(k / 10000) === spec.y) count++; }
+        else if (spec.view === 'month') { if (Math.floor(k / 100) === spec.y * 100 + spec.m) count++; }
+        else if (k === spec.y * 10000 + spec.m * 100 + spec.d) count++;
+      }
+    } else {
+      for (const k of rec.months) {
+        const first = k * 100 + 1;
+        if (first < earliest) earliest = first;
+        if (!spec) count += 30;
+        else if (spec.view === 'year') { if (Math.floor(k / 100) === spec.y) count += 30; }
+        else if (k === spec.y * 100 + spec.m) count += 30;
+      }
+    }
+    return { count, earliest };
+  }
+  function instanceRank(idx) {
+    const coverage = instanceCoverage(idx);
+    return { tier: instanceTier(idx), count: coverage.count, speed: INSTANCES[idx] ? hostSpeed(INSTANCES[idx].host) : Infinity, earliest: coverage.earliest };
+  }
+  function compareRank(x, y) {
+    if (x.tier !== y.tier) return x.tier - y.tier;
+    if (x.count !== y.count) return y.count - x.count;
+    if (x.speed !== y.speed) return x.speed - y.speed;
+    if (x.earliest !== y.earliest) return x.earliest - y.earliest;
+    return 0;
+  }
+  function sortInstancesByRank(list) {
+    const ranks = new Map(list.map(idx => [idx, instanceRank(idx)]));
+    return list.slice().sort((a, b) => compareRank(ranks.get(a), ranks.get(b)) || a - b);
+  }
+  const availRetriedAt = new Map();
+  function retryAvailability(idx, channelKey) {
+    const inst = INSTANCES[idx];
+    if (!inst) return;
+    const key = availKey(inst.host, channelKey, '');
+    if (availCache.has(key) || listUnsupported.has(inst.host) || (isIdInput(channelKey) && idListUnsupported.has(inst.host))) return;
+    if (Date.now() - (availRetriedAt.get(key) || 0) < 60000) return;
+    availRetriedAt.set(key, Date.now());
+    setTimeout(async () => {
+      if (INSTANCES[idx] !== inst || normalizedChannelInput() !== channelKey) return;
+      idFailedAt.delete(key);
+      availFailure.delete(key);
+      const rec = await fetchAvailability(inst.host, channelKey, '');
+      if (!rec || INSTANCES[idx] !== inst || normalizedChannelInput() !== channelKey) return;
+      const state = instanceStatuses[idx];
+      if (loadOk.has(idx) || (state !== 'available' && state !== 'blocked')) return;
+      setInstanceState(idx, rec.state === 'ok' ? 'available' : 'nologs');
+      recomputeListMisses();
+      reselectBestIfNeeded();
+    }, 2000);
+  }
+  function applyIdAvailability(idx, rec, channelKey) {
+    if (normalizedChannelInput() !== channelKey) return;
+    const state = instanceStatuses[idx];
+    if (state !== 'checking' && state !== 'idle') return;
+    let next;
+    if (rec) next = rec.state === 'ok' ? 'available' : 'nologs';
+    else next = availFailure.get(availKey(INSTANCES[idx].host, channelKey, '')) === 'unreachable' ? 'blocked' : 'available';
+    setInstanceState(idx, next);
+    recomputeListMisses();
+    reselectBestIfNeeded();
+    if (!rec) retryAvailability(idx, channelKey);
+  }
+  async function rankInstancesForId(channelKey) {
+    INSTANCES.forEach((_, idx) => {
+      if (instanceStatuses[idx] === 'idle') setInstanceState(idx, 'checking');
+    });
+    await new Promise(resolve => {
+      let settled = 0;
+      let done = false;
+      let timer = null;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      if (!INSTANCES.length) { finish(); return; }
+      INSTANCES.forEach((inst, idx) => {
+        fetchAvailability(inst.host, channelKey, '').then(rec => {
+          settled++;
+          applyIdAvailability(idx, rec, channelKey);
+          if (rec && rec.state === 'ok' && !done && !timer) timer = setTimeout(finish, 1000);
+          if (settled === INSTANCES.length) finish();
+        });
+      });
+    });
+    const spec = currentPeriodSpec();
+    const withLogs = [];
+    const unknown = [];
+    const outsidePeriod = [];
+    INSTANCES.forEach((inst, idx) => {
+      const rec = availCache.get(availKey(inst.host, channelKey, ''));
+      if (!rec) unknown.push(idx);
+      else if (rec.state === 'ok') (spec && !periodMatches(rec, spec) ? outsidePeriod : withLogs).push(idx);
+    });
+    const ranked = sortInstancesByRank(withLogs).concat(unknown);
+    if (ranked.length) return { order: ranked, confident: withLogs.length > 0 };
+    if (outsidePeriod.length) return { order: sortInstancesByRank(outsidePeriod), confident: false };
+    return { order: INSTANCES.map((_, idx) => idx), confident: false };
+  }
+  let idCheckToken = 0;
+  async function checkIdInstances(channelKey) {
+    const token = ++idCheckToken;
+    await instancesReady;
+    if (token !== idCheckToken || normalizedChannelInput() !== channelKey) return;
+    channelInput.classList.add('checking');
+    const result = await rankInstancesForId(channelKey);
+    if (token !== idCheckToken) return;
+    channelInput.classList.remove('checking');
+    if (normalizedChannelInput() !== channelKey || loading || loadBtn.disabled) return;
+    const keepManual = !!(manualPick && manualPick.channel === channelKey && manualPick.idx < INSTANCES.length);
+    if (keepManual || !result.confident) return;
+    const best = result.order[0];
+    if (best !== selectedInstanceIdx) {
+      selectInstance(best);
+      autoSwitchNote.textContent = `Auto-selected ${INSTANCES[best].label} as the best instance for this channel.`;
+      autoSwitchNote.style.display = 'block';
+    }
+  }
+  function instanceTitleFor(idx) {
+    const state = instanceStatuses[idx];
+    if (state === 'blocked') return 'Could not reach this instance';
+    if (isPeriodMiss(idx)) return 'No logs for the selected period';
+    if (state === 'checking') return 'Checking...';
+    if (state === 'available') {
+      if (isPeriodVerified(idx)) return 'Has logs for the selected period';
+      if (channelConfirmed.has(idx)) return 'Has this channel, but cannot confirm logs for the selected period';
+      return 'May have this channel, but cannot confirm it in advance';
+    }
+    if (state === 'nologs') return 'No logs for this channel';
+    return 'Availability not checked yet';
+  }
+  function refreshInstanceLed(idx) {
+    const status = instanceStatuses[idx];
+    let cls = ledClassForState(status !== 'blocked' && isPeriodMiss(idx) ? 'nologs' : status);
+    if (cls === 'led on-green' && !isPeriodVerified(idx)) cls += channelConfirmed.has(idx) ? ' unverified' : ' unconfirmed';
+    const o = instanceOptionEls[idx];
+    if (o) {
+      o.ledEl.className = cls;
+      o.rowEl.title = instanceTitleFor(idx);
+    }
+    if (idx === selectedInstanceIdx) instanceBtnLed.className = cls;
+  }
+  function setInstanceState(idx, state) {
+    if (idx >= instanceStatuses.length) return;
+    instanceStatuses[idx] = state;
+    if (state === 'idle' || state === 'checking') {
+      loadMiss.delete(idx);
+      loadOk.delete(idx);
+      listMiss.delete(idx);
+      channelConfirmed.delete(idx);
+    }
+    refreshInstanceLed(idx);
+  }
+  function markPeriodMiss(idx) {
+    if (idx >= instanceStatuses.length) return;
+    loadOk.delete(idx);
+    loadMiss.add(idx);
+    refreshInstanceLed(idx);
+  }
+  function periodSearchKey() {
+    const rawChannel = channelInput.value.trim().replace(/^@/, '');
+    const channel = isIdInput(rawChannel) ? rawChannel : rawChannel.toLowerCase();
+    const username = usernameInput.value.trim().replace(/^@/, '');
+    return [channel, username, currentView, dayInput.value, monthSelect.value, yearInput.value].join('|');
+  }
+  function refreshPeriodState() {
+    const key = periodSearchKey();
+    if (key !== missKey) {
+      clearPeriodMisses();
+      missKey = key;
+    }
+    recomputeListMisses();
+  }
+  function clearPeriodMisses() {
+    const old = [...loadMiss, ...loadOk];
+    loadMiss.clear();
+    loadOk.clear();
+    old.forEach(refreshInstanceLed);
+  }
+
+  function parseChannelList(data) {
+    const arr = Array.isArray(data) ? data : (data && Array.isArray(data.channels) ? data.channels : null);
+    if (!arr) return null;
+    const set = new Set();
+    for (const item of arr) {
+      const v = typeof item === 'string' ? item : (item && typeof item === 'object' ? (item.name || item.login || item.channel) : null);
+      if (typeof v === 'string' && v.trim()) set.add(v.trim().toLowerCase());
+    }
+    return set.size ? set : null;
+  }
+
+  async function getInstanceChannelList(hostIdx) {
+    if (hostIdx >= INSTANCES.length) return null;
+    const host = INSTANCES[hostIdx].host;
+    if (channelListCache.has(hostIdx)) return channelListCache.get(hostIdx);
+    if (channelListPromises.has(hostIdx)) return channelListPromises.get(hostIdx);
+    const failedAt = channelListFailedAt.get(hostIdx);
+    if (failedAt && Date.now() - failedAt < 600000) return null;
+    const p = (async () => {
+      try {
+        const res = await fetchWithTimeout(`https://${host}/channels`, 8000, undefined, { priority: 'low' });
+        if (res.ok) {
+          const set = parseChannelList(await res.json());
+          if (set) { channelListCache.set(hostIdx, set); return set; }
+        }
+      } catch (_) {}
+      channelListFailedAt.set(hostIdx, Date.now());
+      return null;
+    })().finally(() => channelListPromises.delete(hostIdx));
+    channelListPromises.set(hostIdx, p);
+    return p;
+  }
+
+  async function probeChannelFallback(host, channel) {
+    try {
+      const res = await fetchWithTimeout(`https://${host}/channel/${encodeURIComponent(channel)}/stats`, 7000);
+      if (res.status === 404) return { status: 'no-logs' };
+      if (res.ok) return { status: 'available' };
+    } catch (_) {}
+    try {
+      const today = getUTCToday();
+      const url = `https://${host}/channel/${encodeURIComponent(channel)}/${today.year}/${today.month}/${today.day}`;
+      const res = await fetchWithTimeout(url, 7000);
+      if (res.status === 404) return { status: 'no-logs' };
+      if (res.ok) return { status: 'available' };
+      return { status: 'blocked' };
+    } catch (_) {
+      return { status: 'blocked' };
+    }
+  }
+
+  async function checkInstanceChannel(hostIdx, channel) {
+    if (hostIdx >= INSTANCES.length) return { status: 'blocked' };
+    const host = INSTANCES[hostIdx].host;
+
+    const avail = await fetchAvailability(host, channel, '');
+    if (avail) return { status: avail.state === 'ok' ? 'available' : 'no-logs' };
+
+    const probePromise = probeChannelFallback(host, channel);
+    const listPromise = listUnsupported.has(host) ? getInstanceChannelList(hostIdx) : Promise.resolve(null);
+    const probe = await probePromise;
+    const fromList = list => ({ status: list.has(channel.toLowerCase()) ? 'available' : 'no-logs', channelConfirmed: true });
+    const cachedList = channelListCache.get(hostIdx);
+    if (cachedList) return fromList(cachedList);
+    const failedAt = channelListFailedAt.get(hostIdx);
+    if (failedAt && Date.now() - failedAt < 600000) return probe;
+    return { ...probe, refine: listPromise.then(list => (list ? fromList(list) : null)) };
+  }
+
+  let channelCheckToken = 0;
+
+  async function runChannelCheck(channel) {
+    const token = ++channelCheckToken;
+    channelInput.classList.remove('error');
+    channelInput.classList.add('checking');
+    channelError.style.display = 'none';
+
+    await instancesReady;
+
+    const instances = INSTANCES;
+    if (availChannel !== channel) {
+      availCache.clear();
+      availChannel = channel;
+    }
+    instances.forEach((_, i) => setInstanceState(i, 'checking'));
+
+    const total = instances.length;
+    if (total === 0) {
+      channelInput.classList.remove('checking');
+      channelInput.classList.add('error');
+      channelError.textContent = NO_INSTANCES_MESSAGE;
+      channelError.style.display = 'block';
+      return { ok: false };
+    }
+
+    const GRACE_MS = 1200;
+    const VERIFIED_GRACE_MS = 1000;
+
+    return new Promise((resolve) => {
+      let settledCount = 0;
+      let decided = false;
+      let graceTimer = null;
+      let graceDeadline = 0;
+
+      function finish() {
+        if (decided) return;
+        decided = true;
+        if (graceTimer) clearTimeout(graceTimer);
+        if (token !== channelCheckToken) { resolve(null); return; }
+        channelInput.classList.remove('checking');
+
+        const keepManual = !!(manualPick && manualPick.channel === channel && manualPick.idx < instances.length);
+        if (!keepManual) manualPick = null;
+        updateAutoUi();
+
+        const availableIdx = instances
+          .map((_, i) => i)
+          .filter(i => instanceStatuses[i] === 'available');
+
+        if (availableIdx.length === 0) {
+          channelInput.classList.add('error');
+          channelError.textContent = 'Channel not found on any instance. Check the spelling, or it may not be logged anywhere.';
+          channelError.style.display = 'block';
+          resolve({ ok: false });
+          return;
+        }
+
+        channelError.style.display = 'none';
+        recomputeListMisses();
+        const rankedIdx = availableIdx.filter(i => !isPeriodMiss(i));
+        const bestIdx = sortInstancesByRank(rankedIdx.length ? rankedIdx : availableIdx)[0];
+        setTimeout(verifyUserAvailability, 0);
+        if (keepManual) {
+          resolve({ ok: true, bestIdx });
+          return;
+        }
+        if (bestIdx !== selectedInstanceIdx) {
+          selectInstance(bestIdx);
+          autoSwitchNote.textContent = `Auto-selected ${instances[bestIdx].label} as the best instance for this channel.`;
+          autoSwitchNote.style.display = 'block';
+        } else {
+          autoSwitchNote.style.display = 'none';
+        }
+        resolve({ ok: true, bestIdx });
+      }
+
+      instances.forEach((p, i) => {
+        checkInstanceChannel(i, channel)
+          .catch(() => ({ status: 'blocked' }))
+          .then(r => {
+            if (token !== channelCheckToken) {
+              if (!decided) { decided = true; if (graceTimer) clearTimeout(graceTimer); resolve(null); }
+              return;
+            }
+            if (r.channelConfirmed && r.status === 'available') channelConfirmed.add(i);
+            setInstanceState(i, r.status === 'available' ? 'available' : r.status === 'no-logs' ? 'nologs' : 'blocked');
+            recomputeListMisses();
+            reselectBestIfNeeded();
+            if (r.status !== 'no-logs') retryAvailability(i, channel);
+            if (r.refine) {
+              r.refine.then(ref => {
+                if (!ref || token !== channelCheckToken) return;
+                if (ref.channelConfirmed && ref.status === 'available') channelConfirmed.add(i);
+                setInstanceState(i, ref.status === 'available' ? 'available' : 'nologs');
+                recomputeListMisses();
+                reselectBestIfNeeded();
+              });
+            }
+            settledCount++;
+
+            if (r.status === 'available' && !decided) {
+              const wait = isPeriodVerified(i) && !isPeriodMiss(i) ? VERIFIED_GRACE_MS : GRACE_MS;
+              if (!graceDeadline || Date.now() + wait < graceDeadline) {
+                clearTimeout(graceTimer);
+                graceDeadline = Date.now() + wait;
+                graceTimer = setTimeout(finish, wait);
+              }
+            }
+            if (settledCount === total) {
+              finish();
+            }
+          });
+      });
+    });
+  }
+
+  async function ensureChecked(channel) {
+    if (lastCheckedChannel === channel && lastCheckResult) return lastCheckResult;
+    if (inflightCheck && inflightCheck.channel === channel) return inflightCheck.promise;
+
+    const promise = (async () => {
+      const res = await runChannelCheck(channel);
+      if (res && res.ok) { lastCheckedChannel = channel; lastCheckResult = res; }
+      else if (res) { lastCheckedChannel = null; lastCheckResult = null; }
+      return res;
+    })();
+    const entry = { channel, promise };
+    inflightCheck = entry;
+    try {
+      return await promise;
+    } finally {
+      if (inflightCheck === entry) inflightCheck = null;
+    }
+  }
+
+  let channelDebounceTimer = null;
+  channelInput.addEventListener('input', () => {
+    clearTimeout(channelDebounceTimer);
+    idCheckToken++;
+    updateAutoUi();
+    const rawVal = channelInput.value.trim();
+    if (!rawVal) {
+      channelInput.classList.remove('error', 'checking');
+      channelError.style.display = 'none';
+      autoSwitchNote.style.display = 'none';
+      INSTANCES.forEach((_, i) => setInstanceState(i, 'idle'));
+      lastCheckedChannel = null;
+      lastCheckResult = null;
+      return;
+    }
+    if (isIdInput(rawVal)) {
+      channelInput.classList.remove('error', 'checking');
+      channelError.style.display = 'none';
+      autoSwitchNote.style.display = 'none';
+      INSTANCES.forEach((_, i) => setInstanceState(i, 'idle'));
+      lastCheckedChannel = null;
+      lastCheckResult = null;
+      const idKey = `id:${extractId(rawVal)}`;
+      channelDebounceTimer = setTimeout(() => checkIdInstances(idKey), 700);
+      return;
+    }
+    const val = rawVal.replace(/^@/, '').toLowerCase();
+    channelDebounceTimer = setTimeout(() => ensureChecked(val), 700);
+  });
+  channelInput.addEventListener('blur', () => {
+    const rawVal = channelInput.value.trim();
+    if (!rawVal) return;
+    if (isIdInput(rawVal)) {
+      clearTimeout(channelDebounceTimer);
+      checkIdInstances(`id:${extractId(rawVal)}`);
+      return;
+    }
+    const val = rawVal.replace(/^@/, '').toLowerCase();
+    if (val) ensureChecked(val);
+  });
+
+  let logCache = new Map();
+
+  function filterLinesByDay(lines, targetYear, targetMonth, targetDay) {
+    const dateStr = `${targetYear}-${pad(targetMonth)}-${pad(targetDay)}`;
+    return lines.filter(line => {
+      const match = line.match(/^\[(\d{4}-\d{2}-\d{2})/);
+      if (!match) return false;
+      return match[1] === dateStr;
+    });
+  }
+
+  async function fetchDay(host, channel, year, month, day, username, abortSignal) {
+    const isChannelId = isIdInput(channel);
+    const channelPathType = isChannelId ? 'channelid' : 'channel';
+    const channelParam = isChannelId ? extractId(channel) : channel;
+
+    const key = `${host}|${channelPathType}|${channelParam}|${year}-${month}-${day}` + (username ? `|user:${username}` : '');
+    if (logCache.has(key)) return logCache.get(key);
+
+    let result;
+    if (username) {
+      const isUserId = isIdInput(username);
+      const userPathType = isUserId ? 'userid' : 'user';
+      const userParam = isUserId ? extractId(username) : username;
+
+      const monthKey = `${host}|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
+      let monthResult;
+      if (logCache.has(monthKey)) {
+        monthResult = logCache.get(monthKey);
+      } else {
+        const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${userPathType}/${encodeURIComponent(userParam)}/${year}/${month}`;
+        const res = await fetchWithTimeout(url, 25000, abortSignal);
+        if (res.status === 404) {
+          monthResult = { status: 'empty', raw: '', lines: [] };
+        } else if (!res.ok) {
+          monthResult = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
+        } else {
+          const text = await res.text();
+          const lines = text.split('\n').filter(l => l.trim().length > 0);
+          monthResult = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
+        }
+        if (monthResult.status !== 'error') logCache.set(monthKey, monthResult);
+      }
+
+      if (monthResult.status === 'error' || monthResult.status === 'empty') {
+        result = { status: monthResult.status, raw: '', lines: [], message: monthResult.message };
+      } else {
+        const filteredLines = filterLinesByDay(monthResult.lines, year, month, day);
+        result = filteredLines.length
+          ? { status: 'ok', raw: '', lines: filteredLines }
+          : { status: 'empty', raw: '', lines: [] };
+      }
+    } else {
+      const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${year}/${month}/${day}`;
+      const res = await fetchWithTimeout(url, 25000, abortSignal);
+      if (res.status === 404) {
+        result = { status: 'empty', raw: '', lines: [] };
+      } else if (!res.ok) {
+        result = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
+      } else {
+        const text = await res.text();
+        const lines = text.split('\n').filter(l => l.trim().length > 0);
+        result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
+      }
+    }
+
+    if (result.status !== 'error') logCache.set(key, result);
+    return result;
+  }
+
+  async function fetchUserMonth(host, channel, username, year, month, abortSignal) {
+    const isChannelId = isIdInput(channel);
+    const channelPathType = isChannelId ? 'channelid' : 'channel';
+    const channelParam = isChannelId ? extractId(channel) : channel;
+
+    const isUserId = isIdInput(username);
+    const userPathType = isUserId ? 'userid' : 'user';
+    const userParam = isUserId ? extractId(username) : username;
+
+    const key = `${host}|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
+    if (logCache.has(key)) return logCache.get(key);
+
+    const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${userPathType}/${encodeURIComponent(userParam)}/${year}/${month}`;
+    const res = await fetchWithTimeout(url, 25000, abortSignal);
+    let result;
+    if (res.status === 404) {
+      result = { status: 'empty', raw: '', lines: [] };
+    } else if (!res.ok) {
+      result = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
+    } else {
+      const text = await res.text();
+      const lines = text.split('\n').filter(l => l.trim().length > 0);
+      result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
+    }
+    if (result.status !== 'error') logCache.set(key, result);
+    return result;
+  }
+
+  function indexFromAvailability(rec) {
+    const sorted = Array.from(rec.days).sort((a, b) => a - b);
+    const days = sorted.map(k => ({ year: Math.floor(k / 10000), month: Math.floor(k / 100) % 100, day: k % 100 }));
+    const last = sorted[sorted.length - 1];
+    const t = getUTCToday();
+    const todayMs = Date.UTC(t.year, t.month - 1, t.day);
+    const lastMs = Date.UTC(Math.floor(last / 10000), Math.floor(last / 100) % 100 - 1, last % 100);
+    for (let ms = Math.max(lastMs + 86400000, todayMs - 2 * 86400000); ms <= todayMs; ms += 86400000) {
+      const dt = new Date(ms);
+      days.push({ year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() });
+    }
+    return days;
+  }
+
+  async function getChannelIndex(host, channel, abortSignal) {
+    const key = `${host}|${channel}|index`;
+    if (logCache.has(key)) return logCache.get(key);
+    const rec = await fetchAvailability(host, channel, '');
+    if (rec) return rec.state === 'ok' && rec.hasDays ? indexFromAvailability(rec) : null;
+    if (isIdInput(channel)) return null;
+    try {
+      const url = `https://${host}/channel/${encodeURIComponent(channel)}/index`;
+      const res = await fetchWithTimeout(url, 5000, abortSignal);
+      if (!res.ok) return null;
+      const data = await res.json();
+      let days = [];
+      if (Array.isArray(data)) {
+        days = data.map(item => {
+          let year, month, day;
+          if (item.year && item.month && item.day) {
+            year = item.year;
+            month = item.month;
+            day = item.day;
+          } else if (item.date) {
+            const parts = item.date.split('-').map(Number);
+            if (parts.length === 3) {
+              [year, month, day] = parts;
+            }
+          } else if (item.day) {
+            year = item.year || item.YEAR || item.y;
+            month = item.month || item.MONTH || item.m;
+            day = item.day || item.DAY || item.d;
+          }
+          if (year && month && day) return { year: Number(year), month: Number(month), day: Number(day) };
+          return null;
+        }).filter(d => d !== null);
+      } else if (data && typeof data === 'object') {
+        for (const k of ['days', 'logs', 'items', 'data']) {
+          if (Array.isArray(data[k])) {
+            days = data[k].map(item => {
+              let year, month, day;
+              if (item.year && item.month && item.day) {
+                year = item.year;
+                month = item.month;
+                day = item.day;
+              } else if (item.date) {
+                const parts = item.date.split('-').map(Number);
+                if (parts.length === 3) {
+                  [year, month, day] = parts;
+                }
+              } else if (item.day) {
+                year = item.year || item.YEAR || item.y;
+                month = item.month || item.MONTH || item.m;
+                day = item.day || item.DAY || item.d;
+              }
+              if (year && month && day) return { year: Number(year), month: Number(month), day: Number(day) };
+              return null;
+            }).filter(d => d !== null);
+            break;
+          }
+        }
+      }
+      if (days.length) {
+        const seen = new Set();
+        const unique = days.filter(d => {
+          const key = `${d.year}-${d.month}-${d.day}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        unique.sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day);
+        logCache.set(key, unique);
+        return unique;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function filterIndexByPeriod(index, view, year, month, day) {
+    const t = getUTCToday();
+    const todayMidnight = utcMidnight(t.year, t.month, t.day);
+    let filtered = index.filter(d => {
+      const dt = utcMidnight(d.year, d.month, d.day);
+      if (dt > todayMidnight) return false;
+      if (view === 'day') {
+        return d.year === year && d.month === month && d.day === day;
+      } else if (view === 'month') {
+        return d.year === year && d.month === month;
+      } else if (view === 'year') {
+        return d.year === year;
+      }
+      return true;
+    });
+    filtered.sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day);
+    return filtered;
+  }
+
+  function renderDayBody(container, lines, filterQuery) {
+    const pre = document.createElement('pre');
+    pre.className = 'log-lines';
+    let linesToRender = lines;
+    if (reverseOrder) {
+      linesToRender = lines.slice().reverse();
+    }
+    if (!filterQuery) {
+      pre.textContent = linesToRender.join('\n');
+      container.appendChild(pre);
+      return linesToRender.length;
+    }
+    const q = filterQuery.toLowerCase();
+    const matched = linesToRender.filter(l => l.toLowerCase().includes(q));
+    if (matched.length) {
+      const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(escQ, 'ig');
+      pre.innerHTML = matched.map(l => {
+        let out = '';
+        let last = 0;
+        let m;
+        re.lastIndex = 0;
+        while ((m = re.exec(l)) !== null) {
+          out += escapeHtml(l.slice(last, m.index)) + '<mark>' + escapeHtml(m[0]) + '</mark>';
+          last = m.index + m[0].length;
+        }
+        return out + escapeHtml(l.slice(last));
+      }).join('\n');
+    }
+    container.appendChild(pre);
+    return matched.length;
+  }
+
+  function buildSkeletonBlock(item, collapsedMode) {
+    const el = document.createElement('div');
+    el.className = 'day-block';
+
+    const header = document.createElement('div');
+    header.className = 'day-header';
+
+    const left = document.createElement('span');
+    left.className = 'day-header-left';
+    let chevronEl = null;
+    if (collapsedMode) {
+      chevronEl = document.createElement('span');
+      chevronEl.className = 'chevron';
+      chevronEl.textContent = '\u25B8';
+      chevronEl.style.visibility = 'hidden';
+      left.appendChild(chevronEl);
+    }
+    const dateSpan = document.createElement('span');
+    dateSpan.innerHTML = `<span class="date">${labelForItem(item)}</span>`;
+    left.appendChild(dateSpan);
+    const isDayItem = item.day !== null && item.day !== undefined;
+    if (isDayItem || currentUserMode) left.appendChild(createRowMenuBtn(item, !isDayItem || collapsedMode || currentView !== 'day'));
+    else left.appendChild(createRowLinkBtn(item));
+    if (splitKey !== null && itemKey(item) === splitKey) header.classList.add('split-active');
+
+    const right = document.createElement('span');
+    right.className = 'meta';
+    right.textContent = '...';
+
+    header.appendChild(left);
+    header.appendChild(right);
+    el.appendChild(header);
+
+    const bodyEl = document.createElement('div');
+    if (collapsedMode) bodyEl.style.display = 'none';
+    el.appendChild(bodyEl);
+
+    return { el, header, headerRight: right, bodyEl, chevronEl, expandableOk: false, expanded: false, rendered: false };
+  }
+
+  function attachCollapseHandler(slot, idx) {
+    slot.header.addEventListener('click', () => {
+      if (!slot.expandableOk) return;
+      slot.expanded = !slot.expanded;
+      if (slot.chevronEl) {
+        slot.chevronEl.classList.toggle('expanded', slot.expanded);
+      }
+      if (slot.expanded && !slot.rendered) {
+        const result = dayResults[idx];
+        if (result && result.status === 'ok') renderDayBody(slot.bodyEl, result.lines, '');
+        slot.rendered = true;
+      }
+      slot.bodyEl.style.display = slot.expanded ? '' : 'none';
+    });
+  }
+
+  function fillSlotCollapsed(slot, result) {
+    slot.headerRight.className = 'meta ' + (result.status === 'ok' ? 'ok' : result.status === 'empty' ? 'empty' : 'error');
+    slot.headerRight.textContent = result.status === 'ok' ? plural(result.lines.length, 'line')
+                                  : result.status === 'empty' ? 'no logs'
+                                  : (result.message || 'error');
+    if (result.status === 'ok') {
+      slot.expandableOk = true;
+      slot.header.classList.add('expandable');
+      if (slot.chevronEl) slot.chevronEl.style.visibility = 'visible';
+    } else {
+      slot.bodyEl.innerHTML = '';
+      const note = document.createElement('div');
+      note.className = result.status === 'empty' ? 'day-empty-note' : 'day-error-note';
+      note.textContent = result.status === 'empty' ? 'No logs recorded for this period.' : `Could not load this item (${result.message || 'unknown error'}).`;
+      slot.bodyEl.appendChild(note);
+    }
+  }
+
+  function fillSlotExpanded(slot, result, filterQuery) {
+    if (!result || result.status !== 'ok') {
+      slot.headerRight.className = 'meta';
+      slot.headerRight.textContent = 'loading...';
+      slot.bodyEl.innerHTML = '';
+      const loading = document.createElement('div');
+      loading.className = 'day-empty-note';
+      loading.textContent = 'Loading...';
+      slot.bodyEl.appendChild(loading);
+      return;
+    }
+
+    slot.headerRight.className = 'meta ' + (result.status === 'ok' ? 'ok' : result.status === 'empty' ? 'empty' : 'error');
+    slot.headerRight.textContent = result.status === 'ok' ? plural(result.lines.length, 'line')
+                                  : result.status === 'empty' ? 'no logs'
+                                  : (result.message || 'error');
+    slot.bodyEl.innerHTML = '';
+    let visibleCount = 0;
+    if (result.status === 'ok') {
+      visibleCount = renderDayBody(slot.bodyEl, result.lines, filterQuery);
+    } else if (result.status === 'empty') {
+      const note = document.createElement('div');
+      note.className = 'day-empty-note';
+      note.textContent = 'No logs recorded for this period.';
+      slot.bodyEl.appendChild(note);
+    } else {
+      const note = document.createElement('div');
+      note.className = 'day-error-note';
+      note.textContent = `Could not load this item (${result.message || 'unknown error'}).`;
+      slot.bodyEl.appendChild(note);
+    }
+    if (filterQuery && (result.status !== 'ok' || visibleCount === 0)) {
+      slot.el.style.display = 'none';
+    } else {
+      slot.el.style.display = '';
+    }
+  }
+
+  function buildMonthDividerStatic(year, month) {
+    const mh = document.createElement('div');
+    mh.className = 'month-divider';
+    mh.textContent = `${MONTHS[month - 1]} ${year}`;
+    return mh;
+  }
+
+  function buildMonthGroupsFromList(list) {
+    const groups = [];
+    let cur = null;
+    list.forEach((item, i) => {
+      const key = `${item.year}-${item.month}`;
+      if (!cur || cur.key !== key) { cur = { key, year: item.year, month: item.month, indices: [] }; groups.push(cur); }
+      cur.indices.push(i);
+    });
+    return groups;
+  }
+
+  function buildDayRowsInto(container, indices) {
+    const okIndices = indices.filter(i => dayResults[i] && dayResults[i].status === 'ok');
+    const order = reverseOrder ? okIndices.slice().reverse() : okIndices;
+    order.forEach(i => {
+      const slot = buildSkeletonBlock(dateList[i], true);
+      attachCollapseHandler(slot, i);
+      slotEls[i] = slot;
+      container.appendChild(slot.el);
+      if (dayResults[i]) fillSlotCollapsed(slot, dayResults[i]);
+    });
+  }
+
+  function rebuildMonthBody(gi) {
+    const group = monthGroups[gi];
+    if (!group || !group.expanded) return;
+    const container = group.bodyContainer;
+    container.innerHTML = '';
+    const indices = group.indices;
+
+    const isUserYear = currentUserMode && currentView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
+
+    if (isUserYear) {
+      const idx = indices[0];
+      const result = dayResults[idx];
+      if (result && result.status === 'ok' && result.lines && result.lines.length) {
+        renderDayBody(container, result.lines, '');
+        group.headerRight.textContent = plural(result.lines.length, 'line');
+      } else if (result && result.status === 'empty') {
+        container.innerHTML = `<div class="day-empty-note">No logs recorded for this period.</div>`;
+        group.headerRight.textContent = '0 lines';
+      } else {
+        container.innerHTML = `<div class="day-error-note">Could not load logs.</div>`;
+        group.headerRight.textContent = 'error';
+      }
+      return;
+    }
+
+    const hasLogs = indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
+    if (!hasLogs) {
+      container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">No logs for this month</div>`;
+    } else {
+      buildDayRowsInto(container, indices);
+    }
+    updateGroupHeader(gi);
+  }
+
+  function buildMonthGroupBox(g, expandByDefault = false) {
+    const el = document.createElement('div');
+    el.className = 'month-box';
+
+    const header = document.createElement('div');
+    header.className = 'month-box-header';
+
+    const left = document.createElement('span');
+    left.className = 'month-box-left';
+    const chevron = document.createElement('span');
+    chevron.className = expandByDefault ? 'chevron expanded' : 'chevron';
+    chevron.textContent = '\u25B8';
+    const title = document.createElement('span');
+    title.textContent = `${MONTHS[g.month - 1]} ${g.year}`;
+    left.appendChild(chevron);
+    left.appendChild(title);
+    const monthItem = { year: g.year, month: g.month, day: null };
+    left.appendChild(currentUserMode ? createRowMenuBtn(monthItem, true) : createRowLinkBtn(monthItem));
+    if (currentUserMode && splitKey !== null && itemKey(monthItem) === splitKey) header.classList.add('split-active');
+
+    const right = document.createElement('span');
+    right.className = 'month-box-meta';
+    right.textContent = 'loading...';
+
+    header.appendChild(left);
+    header.appendChild(right);
+    el.appendChild(header);
+
+    const bodyContainer = document.createElement('div');
+    bodyContainer.className = 'month-box-body';
+    bodyContainer.style.display = expandByDefault ? 'block' : 'none';
+    el.appendChild(bodyContainer);
+
+    const state = { 
+      el, 
+      headerRight: right, 
+      chevronEl: chevron, 
+      bodyContainer, 
+      indices: g.indices, 
+      expanded: expandByDefault, 
+      builtRows: false 
+    };
+
+    header.addEventListener('click', () => {
+      state.expanded = !state.expanded;
+      state.chevronEl.classList.toggle('expanded', state.expanded);
+      bodyContainer.style.display = state.expanded ? '' : 'none';
+      if (state.expanded) {
+        rebuildMonthBody(monthGroups.indexOf(state));
+      }
+    });
+
+    return state;
+  }
+
+  function updateGroupHeader(gi) {
+    const group = monthGroups[gi];
+    if (!group) return;
+    const indices = group.indices;
+
+    const isUserYear = currentUserMode && currentView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
+    if (isUserYear) {
+      const idx = indices[0];
+      const r = dayResults[idx];
+      if (r) {
+        group.headerRight.textContent = r.status === 'ok' ? plural(r.lines.length, 'line') : r.status === 'empty' ? '0 lines' : 'error';
+      } else {
+        group.headerRight.textContent = 'loading...';
+      }
+      return;
+    }
+
+    let doneCount = 0, okCount = 0, lineTotal = 0;
+    indices.forEach(i => {
+      const r = dayResults[i];
+      if (r) { doneCount++; if (r.status === 'ok') { okCount++; lineTotal += r.lines.length; } }
+    });
+    const allDone = doneCount === indices.length;
+    group.headerRight.textContent = allDone
+      ? `${okCount}/${indices.length} days, ${plural(lineTotal, 'line')}`
+      : `loading... ${doneCount}/${indices.length}`;
+  }
+
+  function renderMain() {
+    refreshSplit();
+    main.innerHTML = '';
+    slotEls = new Array(dateList.length).fill(null);
+    monthGroups = [];
+    idxToGroup = new Array(dateList.length).fill(-1);
+    const q = filterInput.value.trim();
+
+    const flatMode = currentView === 'day' || (currentUserMode && currentView === 'month') || q;
+
+    if (flatMode) {
+      let indicesToRender = [];
+      if (q) {
+        const queryLower = q.toLowerCase();
+        indicesToRender = dateList.map((_, i) => i).filter(i => {
+          const r = dayResults[i];
+          if (!r || r.status !== 'ok') return false;
+          return r.lines.some(line => line.toLowerCase().includes(queryLower));
+        });
+        if (indicesToRender.length === 0) {
+          main.innerHTML = `<div class="empty-state">No logs match your filter.</div>`;
+          setFooterDone('No logs match your filter.', true);
+          return;
+        }
+      } else {
+        indicesToRender = dateList.map((_, i) => i);
+      }
+
+      if (reverseOrder) indicesToRender.reverse();
+
+      if (currentView === 'year' && !currentUserMode && q) {
+        const monthMap = new Map();
+        for (const i of indicesToRender) {
+          const item = dateList[i];
+          const key = `${item.year}-${item.month}`;
+          if (!monthMap.has(key)) {
+            monthMap.set(key, { year: item.year, month: item.month, indices: [] });
+          }
+          monthMap.get(key).indices.push(i);
+        }
+        const sortedMonths = Array.from(monthMap.values()).sort((a, b) => {
+          if (a.year !== b.year) return a.year - b.year;
+          return a.month - b.month;
+        });
+        if (reverseOrder) sortedMonths.reverse();
+
+        for (const month of sortedMonths) {
+          main.appendChild(buildMonthDividerStatic(month.year, month.month));
+          for (const i of month.indices) {
+            const slot = buildSkeletonBlock(dateList[i], false);
+            slotEls[i] = slot;
+            main.appendChild(slot.el);
+            fillSlotExpanded(slot, dayResults[i] || null, q);
+          }
+        }
+      } else {
+        for (const i of indicesToRender) {
+          const slot = buildSkeletonBlock(dateList[i], false);
+          slotEls[i] = slot;
+          main.appendChild(slot.el);
+          fillSlotExpanded(slot, dayResults[i] || null, q);
+        }
+      }
+      return;
+    }
+
+    const groupsRaw = buildMonthGroupsFromList(dateList);
+
+    let groupsToShow = groupsRaw;
+    if (currentView === 'year' && !currentUserMode) {
+      const allLoaded = dayResults.every(r => r !== null);
+      if (allLoaded) {
+        groupsToShow = groupsRaw.filter(g => {
+          return g.indices.some(i => {
+            const r = dayResults[i];
+            return r && r.status === 'ok' && r.lines && r.lines.length > 0;
+          });
+        });
+        if (groupsToShow.length === 0 && groupsRaw.length > 0) {
+          main.innerHTML = `<div class="empty-state">No logs found for this year.</div>`;
+          setFooterDone('No logs found for this year.');
+          return;
+        }
+      } else {
+        groupsToShow = groupsRaw;
+      }
+    }
+
+    groupsToShow.forEach((g, gi) => g.indices.forEach(i => idxToGroup[i] = gi));
+    monthGroups = new Array(groupsToShow.length);
+
+    const expandDefault = (currentView === 'month' && !currentUserMode);
+
+    const displayOrderGroups = reverseOrder ? groupsToShow.slice().reverse() : groupsToShow;
+    displayOrderGroups.forEach(g => {
+      const gi = groupsToShow.indexOf(g);
+      const state = buildMonthGroupBox(g, expandDefault);
+      monthGroups[gi] = state;
+      main.appendChild(state.el);
+      if (expandDefault && state.expanded) {
+        setTimeout(() => {
+          if (state.expanded) {
+            rebuildMonthBody(gi);
+          }
+        }, 0);
+      }
+    });
+
+    groupsToShow.forEach((_, gi) => updateGroupHeader(gi));
+  }
+
+  let filterDebounceTimer = null;
+
+  filterInput.addEventListener('input', () => {
+    clearTimeout(filterDebounceTimer);
+    filterDebounceTimer = setTimeout(() => {
+      const q = filterInput.value.trim();
+      if (confirmOverlay.classList.contains('visible')) {
+        confirmOverlay.classList.remove('visible');
+        pendingFilterQuery = null;
+      }
+      if (!dateList.length) {
+        if (q) {
+          setFooterDone('No logs loaded. Load some logs first, then use the filter.');
+        } else {
+          updateFooterAfterRender();
+        }
+        return;
+      }
+
+      if (!q) {
+        currentFilterQuery = '';
+        renderMain();
+        updateFooterAfterRender();
+        return;
+      }
+
+      let loadedDays = 0;
+      let matchCount = 0;
+      const queryLower = q.toLowerCase();
+      const results = dayResults;
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r && r.status === 'ok' && r.lines && r.lines.length) {
+          loadedDays++;
+          const lines = r.lines;
+          for (let j = 0; j < lines.length; j++) {
+            if (lines[j].toLowerCase().includes(queryLower)) {
+              matchCount++;
+            }
+          }
+        }
+      }
+
+      if (loadedDays === 0) {
+        renderMain();
+        setFooterDone('No logs loaded. Load some logs first, then use the filter.');
+        return;
+      }
+
+      if (matchCount > 75000) {
+        matchCountSpan.textContent = matchCount.toLocaleString();
+        pendingFilterQuery = q;
+        confirmOverlay.classList.add('visible');
+        return;
+      }
+
+      applyFilter(q, matchCount);
+    }, 300);
+  });
+
+  function applyFilter(query, matchCount) {
+    if (currentFilterQuery !== query) {
+      currentFilterQuery = query;
+      renderMain();
+    }
+    const loadedDays = dayResults.filter(r => r && r.status === 'ok').length;
+    if (matchCount === undefined) {
+      matchCount = 0;
+      const q = query.toLowerCase();
+      for (const r of dayResults) {
+        if (r && r.status === 'ok' && r.lines) {
+          for (const line of r.lines) {
+            if (line.toLowerCase().includes(q)) matchCount++;
+          }
+        }
+      }
+    }
+    setFooterDone(`${currentChannel}: ${plural(loadedDays, 'day')} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true);
+  }
+
+  confirmOkBtn.addEventListener('click', () => {
+    confirmOverlay.classList.remove('visible');
+    if (pendingFilterQuery) {
+      const q = pendingFilterQuery;
+      pendingFilterQuery = null;
+      applyFilter(q);
+    }
+  });
+
+  confirmCancelBtn.addEventListener('click', () => {
+    confirmOverlay.classList.remove('visible');
+    pendingFilterQuery = null;
+    filterInput.value = '';
+    currentFilterQuery = '';
+    renderMain();
+    updateFooterAfterRender();
+    setFooterDone('Filter cancelled.', true);
+  });
+
+  confirmOverlay.addEventListener('click', (e) => {
+    if (e.target === confirmOverlay) {
+      confirmCancelBtn.click();
+    }
+  });
+
+  function updateFooterAfterRender() {
+    if (!dateList.length) {
+      setFooterDone('No logs loaded yet.');
+      return;
+    }
+    const totalDays = dateList.length;
+    const loaded = dayResults.filter(r => r && r.status === 'ok').length;
+    const totalLines = dayResults.reduce((sum, r) => r && r.status === 'ok' ? sum + r.lines.length : sum, 0);
+    setFooterDone(`${currentChannel}: ${loaded}/${totalDays} days loaded, ${plural(totalLines, 'line')}.`, true);
+  }
+
+  function cancelSearch() {
+    if (!loading) return;
+    cancelRequested = true;
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+    }
+    cancelBtn.disabled = true;
+    cancelBtn.textContent = 'Cancelling...';
+    setLoadButtonLoading(false);
+  }
+
+  cancelBtn.addEventListener('click', cancelSearch);
+
+  async function loadRange() {
+    clearTimeout(channelDebounceTimer);
+    logCache.clear();
+    filterInput.value = '';
+    pendingFilterQuery = null;
+    currentFilterQuery = '';
+    confirmOverlay.classList.remove('visible');
+    closeSplit();
+    closeRowMenu();
+
+    const rawInput = channelInput.value.trim();
+    const rawChannel = rawInput.replace(/^@/, '');
+    if (!rawChannel) { channelInput.focus(); return; }
+
+    setLoadButtonLoading(true);
+    await instancesReady;
+
+    let isId = false;
+    let channelId = null;
+    if (isIdInput(rawChannel)) {
+      isId = true;
+      channelId = extractId(rawChannel);
+    }
+
+    let channel = rawChannel;
+    if (!isId) {
+      channel = channel.replace(/^@/, '').toLowerCase();
+    }
+
+    const username = usernameInput.value.trim().replace(/^@/, '');
+    const userMode = !!username;
+    const manual = !!(manualPick && manualPick.channel === normalizedChannelInput() && manualPick.idx < INSTANCES.length);
+    const manualIdx = manual ? manualPick.idx : -1;
+
+    const searchKey = periodSearchKey();
+    if (searchKey !== missKey) {
+      clearPeriodMisses();
+      missKey = searchKey;
+    }
+
+    loadBtn.disabled = true;
+    setLoadButtonLoading(true);
+
+    if (!isId && !manual) {
+      const check = await ensureChecked(channel);
+      if (!check || !check.ok) {
+        loadBtn.disabled = false;
+        setLoadButtonLoading(false);
+        showEmptyState(`<div>Fix the channel name above before loading. The error is shown under the field.</div>`);
+        setFooterDone('Channel not found on any instance.');
+        filterInput.disabled = true;
+        return;
+      }
+    }
+
+    if (userMode && !manual && !isId) {
+      await Promise.race([verifyUserAvailability(), new Promise(resolve => setTimeout(resolve, 1500))]);
+    }
+
+    let availableInstances;
+    if (manual) {
+      availableInstances = [manualIdx];
+    } else if (isId) {
+      statusBar.classList.add('visible');
+      statusText.textContent = 'Checking instances...';
+      progressFill.style.width = '0%';
+      progressPct.textContent = '0%';
+      availableInstances = (await rankInstancesForId(`id:${channelId}`)).order;
+    } else {
+      availableInstances = instanceStatuses
+        .map((state, idx) => state === 'available' ? idx : -1)
+        .filter(idx => idx !== -1);
+    }
+
+    if (availableInstances.length === 0) {
+      statusBar.classList.remove('visible');
+      loadBtn.disabled = false;
+      setLoadButtonLoading(false);
+      showEmptyState(`<div>No instance has logs for this channel. Check the channel name.</div>`);
+      setFooterDone('No instance has this channel.');
+      filterInput.disabled = true;
+      return;
+    }
+
+    if (loading && activeAbortController) {
+      activeAbortController.abort();
+    }
+    const myLoadToken = ++loadToken;
+
+    loading = true;
+    cancelRequested = false;
+    activeAbortController = new AbortController();
+    cancelBtn.style.display = 'inline-block';
+    cancelBtn.disabled = false;
+    cancelBtn.textContent = 'Cancel';
+    setControlsDisabled(true);
+    reverseBtn.disabled = true;
+    statusBar.classList.add('visible');
+    statusText.textContent = 'Scanning instances...';
+    progressFill.style.width = '0%';
+    progressPct.textContent = '0%';
+    setFooterLoading(0, 0, 0);
+
+    hasSearched = true;
+    searchedChannel = normalizedChannelInput();
+
+    let startIdx;
+    if (!manual && !isId) {
+      const ranked = availableInstances.filter(idx => !isPeriodMiss(idx));
+      if (ranked.length) availableInstances = ranked;
+      availableInstances = sortInstancesByRank(availableInstances);
+      startIdx = 0;
+    } else if (isId && !manual) {
+      startIdx = 0;
+    } else {
+      startIdx = availableInstances.indexOf(selectedInstanceIdx);
+      if (startIdx === -1) startIdx = 0;
+    }
+    const orderedInstances = availableInstances.slice(startIdx).concat(availableInstances.slice(0, startIdx));
+
+    const searchInstances = INSTANCES;
+
+    let success = false;
+    let finalInProgressNote = '';
+    const urlChannel = isId ? rawChannel : channel;
+
+    for (const instanceIdx of orderedInstances) {
+      if (myLoadToken !== loadToken) return;
+      if (cancelRequested) break;
+
+      const instance = searchInstances[instanceIdx];
+      const host = instance.host;
+
+      statusText.textContent = `Checking ${instance.label}...`;
+
+      let list, isFuture, label, inProgressNote, invalid;
+      let useIndex = false;
+
+      if (!userMode && currentView !== 'day') {
+        const index = await getChannelIndex(host, isId ? `id:${channelId}` : urlChannel, activeAbortController ? activeAbortController.signal : undefined);
+        if (myLoadToken !== loadToken) return;
+        if (cancelRequested) break;
+        if (index && !cancelRequested) {
+          let year, month, day;
+          if (currentView === 'day') {
+            const raw = dayInput.value;
+            if (raw) {
+              const parts = raw.split('-').map(Number);
+              if (parts.length === 3) { [year, month, day] = parts; }
+            }
+          } else if (currentView === 'month') {
+            year = parseInt(yearInput.value, 10);
+            month = parseInt(monthSelect.value, 10);
+          } else {
+            year = parseInt(yearInput.value, 10);
+          }
+          const filtered = filterIndexByPeriod(index, currentView, year, month, day);
+          if (filtered.length) {
+            list = filtered;
+            useIndex = true;
+            if (currentView === 'day') {
+              label = `${MONTHS[month-1]} ${day}, ${year}`;
+            } else if (currentView === 'month') {
+              label = `${MONTHS[month-1]} ${year}`;
+            } else {
+              label = `${year}`;
+            }
+            inProgressNote = buildDateList(currentView).inProgressNote || '';
+            invalid = false;
+            isFuture = false;
+          }
+        }
+      }
+
+      if (!useIndex) {
+        const result = userMode
+          ? buildDateListUserMode(currentView)
+          : buildDateList(currentView);
+        invalid = result.invalid;
+        isFuture = result.isFuture;
+        label = result.label;
+        inProgressNote = result.inProgressNote || '';
+        list = result.list;
+        if (invalid || isFuture || list.length === 0) {
+          if (invalid) {
+            loadBtn.disabled = false;
+            setLoadButtonLoading(false);
+            showEmptyState(`<div>Pick a valid date first.</div>`);
+            setFooterDone('No valid date selected.');
+            activeAbortController = null;
+            cancelBtn.style.display = 'none';
+            loading = false;
+            setControlsDisabled(false);
+            filterInput.disabled = true;
+            reverseBtn.disabled = false;
+            statusBar.classList.remove('visible');
+            return;
+          }
+          if (isFuture || list.length === 0) {
+            continue;
+          }
+        }
+      }
+
+      const extraKeys = new Set();
+      if (useIndex && !manual) {
+        const spec = currentPeriodSpec();
+        const channelKey = normalizedChannelInput();
+        const have = new Set(list.map(d => d.year * 10000 + d.month * 100 + d.day));
+        const added = [];
+        for (const altIdx of orderedInstances.slice(orderedInstances.indexOf(instanceIdx) + 1)) {
+          if (!spec) continue;
+          const rec = availCache.get(availKey(searchInstances[altIdx].host, channelKey, ''));
+          if (!rec || rec.state !== 'ok' || !rec.hasDays) continue;
+          for (const k of rec.days) {
+            if (have.has(k)) continue;
+            have.add(k);
+            added.push({ year: Math.floor(k / 10000), month: Math.floor(k / 100) % 100, day: k % 100 });
+          }
+        }
+        if (added.length) {
+          const inPeriod = filterIndexByPeriod(added, spec.view, spec.y, spec.m, spec.d);
+          if (inPeriod.length) {
+            list = list.concat(inPeriod).sort((a, b) => a.year - b.year || a.month - b.month || a.day - b.day);
+            inPeriod.forEach(d => extraKeys.add(d.year * 10000 + d.month * 100 + d.day));
+          }
+        }
+      }
+
+      if (instanceIdx !== selectedInstanceIdx) {
+        selectInstance(instanceIdx);
+        autoSwitchNote.textContent = `Trying ${instance.label}...`;
+        autoSwitchNote.style.display = 'block';
+      }
+
+      if (myLoadToken !== loadToken) return;
+
+      currentChannel = urlChannel;
+      currentUsername = username;
+      currentUserMode = userMode;
+      dateList = list;
+      dayResults = new Array(list.length).fill(null);
+      const extraIdx = new Set();
+      if (extraKeys.size) {
+        list.forEach((d, i) => {
+          if (extraKeys.has(d.year * 10000 + d.month * 100 + d.day)) {
+            extraIdx.add(i);
+            dayResults[i] = { status: 'empty', raw: '', lines: [] };
+          }
+        });
+      }
+      currentLabel = instance.label;
+      corsHost.textContent = instance.host;
+      corsBanner.classList.remove('visible');
+
+      const total = list.length;
+      statusText.textContent = `Loading ${urlChannel} from ${instance.label}`;
+      progressFill.style.width = '0%';
+      progressPct.textContent = '0%';
+      setFooterLoading(0, total, 0);
+
+      renderMain();
+
+      let fatalNetworkError = null;
+      const CONCURRENCY = 8;
+
+      const fetchItem = (item, itemHost) => {
+        const signal = activeAbortController ? activeAbortController.signal : undefined;
+        if (userMode) {
+          if (currentView === 'day' && item.day !== null) {
+            return fetchDay(itemHost, urlChannel, item.year, item.month, item.day, username, signal);
+          }
+          return fetchUserMonth(itemHost, urlChannel, username, item.year, item.month, signal);
+        }
+        return fetchDay(itemHost, urlChannel, item.year, item.month, item.day, null, signal);
+      };
+
+      const isTransientStatus = message => {
+        const m = /^HTTP (\d+)$/.exec(message || '');
+        if (!m) return false;
+        const code = Number(m[1]);
+        return code === 408 || code === 425 || code === 429 || code >= 500;
+      };
+
+      const queueOrder = list.map((_, i) => i);
+      if (reverseOrder) queueOrder.reverse();
+      const fallbackOrder = manual ? [] : orderedInstances.slice(orderedInstances.indexOf(instanceIdx) + 1);
+      const BREAKER_ATTEMPTS = 16;
+
+      const runPass = async (passHost, passLabel, queue, doneBase, okBase, isFill, maxRounds, deferThrown) => {
+        const position = new Map(queue.map((idx, p) => [idx, p]));
+        const lastError = new Map();
+        const thrownBy = new Map();
+        const breakerAt = isFill ? CONCURRENCY : (manual ? Infinity : BREAKER_ATTEMPTS);
+        let completed = 0;
+        let okSoFar = 0;
+        let attempts = 0;
+        let healthy = false;
+        let stopped = false;
+        let fatal = null;
+
+        const settle = (idx, result) => {
+          const err = thrownBy.get(idx);
+          if (err) {
+            if (!fatal) fatal = err;
+            if (!isFill && !fatalNetworkError) fatalNetworkError = err;
+          }
+          if (result && result.status === 'ok') result._src = passLabel;
+          dayResults[idx] = result;
+          if (result.status === 'ok') okSoFar++;
+          try {
+            updateDisplayForResult(idx, result);
+          } catch (renderErr) {
+            console.error('OmniLogs: display update failed for item', idx, renderErr);
+          }
+          completed++;
+          const done = doneBase + completed;
+          const pct = Math.round((done / total) * 100);
+          statusText.textContent = `Loading ${urlChannel} from ${passLabel} (${done} / ${total})`;
+          progressPct.textContent = `${pct}%`;
+          progressFill.style.width = `${pct}%`;
+          setFooterLoading(done, total, okBase + okSoFar);
+        };
+
+        const runRound = async (items, lastRound) => {
+          const held = [];
+          let nextIdx = 0;
+
+          async function worker() {
+            while (nextIdx < items.length && !cancelRequested && !stopped) {
+              const idx = items[nextIdx++];
+              let result;
+              let thrown = null;
+              try {
+                result = await fetchItem(list[idx], passHost);
+              } catch (err) {
+                if (err.name === 'AbortError' && cancelRequested) return;
+                thrown = err;
+                result = { status: 'error', raw: '', lines: [], message: err.name === 'AbortError' ? 'timeout/network error' : 'network/CORS error' };
+              }
+              if (myLoadToken !== loadToken) return;
+              if (cancelRequested) return;
+              attempts++;
+              if (thrown) thrownBy.set(idx, thrown);
+              else thrownBy.delete(idx);
+              if (result.status === 'error') {
+                const retryable = thrown ? okSoFar > 0 && !deferThrown : isTransientStatus(result.message);
+                if (!lastRound && retryable) {
+                  lastError.set(idx, result);
+                  held.push(idx);
+                } else {
+                  settle(idx, result);
+                }
+              } else {
+                healthy = true;
+                settle(idx, result);
+              }
+              if (!healthy && attempts >= breakerAt) stopped = true;
+            }
+          }
+
+          await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+          return held;
+        };
+
+        let items = queue;
+        for (let round = 0; round < maxRounds && items.length; round++) {
+          if (round > 0) {
+            await new Promise(resolve => setTimeout(resolve, 800 * round));
+            if (cancelRequested || myLoadToken !== loadToken) break;
+          }
+          const held = await runRound(items, round === maxRounds - 1);
+          if (cancelRequested || myLoadToken !== loadToken) break;
+          if (stopped) {
+            held.forEach(idx => settle(idx, lastError.get(idx)));
+            break;
+          }
+          items = held.sort((a, b) => position.get(a) - position.get(b));
+        }
+        return { fatal, ok: okSoFar };
+      };
+
+      try {
+        const mainQueue = extraIdx.size ? queueOrder.filter(i => !extraIdx.has(i)) : queueOrder;
+        await runPass(host, instance.label, mainQueue, 0, 0, false, fallbackOrder.length ? 2 : 3, fallbackOrder.length > 0);
+      } catch (err) {
+        if (err.name === 'AbortError' && cancelRequested) {
+        } else {
+          console.error('OmniLogs: unexpected error during load', err);
+        }
+      }
+
+      if (myLoadToken !== loadToken) return;
+      if (cancelRequested) break;
+
+      dayResults = dayResults.map(r => r || { status: 'error', raw: '', lines: [], message: 'did not finish loading' });
+
+      let okDays = dayResults.filter(r => r.status === 'ok').length;
+      let failedDays = dayResults.filter(r => r.status === 'error').length;
+      const usedLabels = [instance.label];
+
+      if (!manual && okDays > 0) {
+        const canServeItem = (fillIdx, item) => {
+          const ch = normalizedChannelInput();
+          let rec = availCache.get(availKey(searchInstances[fillIdx].host, ch, ''));
+          if (userMode) {
+            const userRec = availCache.get(availKey(searchInstances[fillIdx].host, ch, normalizedUserInput()));
+            if (userRec) rec = userRec;
+          }
+          if (!rec) return true;
+          if (rec.state !== 'ok') return false;
+          if (item.day && rec.hasDays) return rec.days.has(item.year * 10000 + item.month * 100 + item.day);
+          return rec.months.has(item.year * 100 + item.month);
+        };
+        const claimedBy = (fillIdx, item) => {
+          const rec = availCache.get(availKey(searchInstances[fillIdx].host, normalizedChannelInput(), userMode ? normalizedUserInput() : ''));
+          if (!rec || rec.state !== 'ok') return false;
+          if (item.day) return rec.hasDays && rec.days.has(item.year * 10000 + item.month * 100 + item.day);
+          return rec.months.has(item.year * 100 + item.month);
+        };
+        const fillCandidates = fillIdx => queueOrder.filter(i => {
+          const r = dayResults[i];
+          if (r.status === 'error') return canServeItem(fillIdx, list[i]);
+          return r.status === 'empty' && claimedBy(fillIdx, list[i]);
+        });
+        for (const fillIdx of fallbackOrder) {
+          if (myLoadToken !== loadToken) return;
+          if (cancelRequested) break;
+          const pending = fillCandidates(fillIdx);
+          if (!pending.length) continue;
+          const fillInstance = searchInstances[fillIdx];
+          autoSwitchNote.textContent = pending.some(i => dayResults[i].status === 'error')
+            ? `Some logs failed to load, trying ${fillInstance.label} for them...`
+            : `Loading more logs from ${fillInstance.label}...`;
+          autoSwitchNote.style.display = 'block';
+          const pass = await runPass(fillInstance.host, fillInstance.label, pending, total - pending.length, okDays, true, 2, false);
+          if (myLoadToken !== loadToken) return;
+          if (cancelRequested) break;
+          if (pass.ok > 0) {
+            usedLabels.push(fillInstance.label);
+            loadMiss.delete(fillIdx);
+            listMiss.delete(fillIdx);
+            setInstanceState(fillIdx, 'available');
+            loadOk.add(fillIdx);
+            refreshInstanceLed(fillIdx);
+          } else if (pass.fatal) {
+            setInstanceState(fillIdx, 'blocked');
+          }
+          okDays = dayResults.filter(r => r.status === 'ok').length;
+          failedDays = dayResults.filter(r => r.status === 'error').length;
+        }
+        if (cancelRequested) break;
+        if (fallbackOrder.length) {
+          const left = queueOrder.filter(i => dayResults[i].status === 'error');
+          if (left.length) {
+            await runPass(host, instance.label, left, total - left.length, okDays, false, 1, false);
+            if (myLoadToken !== loadToken) return;
+            if (cancelRequested) break;
+            okDays = dayResults.filter(r => r.status === 'ok').length;
+            failedDays = dayResults.filter(r => r.status === 'error').length;
+          }
+        }
+      }
+
+      const totalLines = dayResults.reduce((sum, r) => r.status === 'ok' ? sum + r.lines.length : sum, 0);
+
+      if (okDays > 0) {
+        success = true;
+        finalInProgressNote = inProgressNote || '';
+        const who = userMode ? `${username} in ${urlChannel}` : urlChannel;
+        {
+          const srcCounts = new Map();
+          dayResults.forEach(r => { if (r && r.status === 'ok') { const k = r._src || instance.label; srcCounts.set(k, (srcCounts.get(k) || 0) + 1); } });
+          let srcRows = usedLabels.map(l => ({ label: l, n: srcCounts.get(l) || 0 })).filter(r => r.n > 0);
+          if (!srcRows.length) srcRows = usedLabels.map(l => ({ label: l, n: 0 }));
+          sourcesInfo = { rows: srcRows, unit: list.some(d => d && d.day) ? 'day' : 'month' };
+        }
+        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${failedDays} failed to load, press LOAD to retry.` : ''}${finalInProgressNote}`, true);
+        loadMiss.delete(instanceIdx);
+        listMiss.delete(instanceIdx);
+        setInstanceState(instanceIdx, 'available');
+        loadOk.add(instanceIdx);
+        refreshInstanceLed(instanceIdx);
+        selectInstance(instanceIdx);
+        autoSwitchNote.textContent = manual ? `Showing ${instance.label} (selected by you)` : `Using ${usedLabels.join(' + ')} (found logs)`;
+        autoSwitchNote.style.display = 'block';
+        try {
+          history.replaceState(null, '', buildShareUrl());
+        } catch (e) {
+        }
+        loadBtn.disabled = false;
+        setLoadButtonLoading(false);
+        renderMain();
+        loading = false;
+        setControlsDisabled(false);
+        reverseBtn.disabled = false;
+        statusBar.classList.remove('visible');
+        cancelBtn.style.display = 'none';
+        activeAbortController = null;
+        return;
+      } else {
+        if (fatalNetworkError) setInstanceState(instanceIdx, 'blocked');
+        else if (!failedDays) markPeriodMiss(instanceIdx);
+        if (!manual) {
+          autoSwitchNote.textContent = `No logs found on ${instance.label}, trying next...`;
+          autoSwitchNote.style.display = 'block';
+        }
+      }
+    }
+
+    loading = false;
+    setControlsDisabled(false);
+    reverseBtn.disabled = false;
+    statusBar.classList.remove('visible');
+    cancelBtn.style.display = 'none';
+    activeAbortController = null;
+    setLoadButtonLoading(false);
+
+    if (cancelRequested) {
+      showEmptyState(`<div>Search cancelled.</div>`);
+      setFooterDone('Cancelled.');
+      loadBtn.disabled = false;
+      dateList = [];
+      dayResults = [];
+      slotEls = [];
+      monthGroups = [];
+      idxToGroup = [];
+      filterInput.disabled = true;
+      return;
+    }
+
+    autoSwitchNote.style.display = 'none';
+    const manualLabel = manual && searchInstances[manualIdx] ? searchInstances[manualIdx].label : '';
+    const msg = manual
+      ? `<div>No ${userMode ? 'logs found for user ' + escapeHtml(username) + ' in' : 'chat logs found for'} ${escapeHtml(urlChannel)} on ${escapeHtml(manualLabel)} for the selected period.</div>
+         <div style="font-size:11px;max-width:440px;">Try changing the date.</div>`
+      : userMode
+      ? `<div>No logs found for user ${escapeHtml(username)} in ${escapeHtml(urlChannel)} on any instance for the selected period.</div>
+         <div style="font-size:11px;max-width:440px;">They may not have chatted there during this period,
+         or none of the instances have data that far back. Try adjusting the date.</div>`
+      : `<div>No chat logs found for ${escapeHtml(urlChannel)} on any instance for the selected period.</div>
+         <div style="font-size:11px;max-width:440px;">The channel may not have been tracked by any
+         instance during this period, or may have opted out of logging. Try a different date.</div>`;
+    showEmptyState(msg);
+    setFooterDone(manual
+      ? `${urlChannel}: no logs found on ${manualLabel}.`
+      : userMode
+      ? `${username} in ${urlChannel}: no logs found on any instance.`
+      : `${urlChannel}: no logs found on any instance.`);
+    loadBtn.disabled = false;
+    filterInput.disabled = true;
+  }
+
+  brandWrap.addEventListener('click', () => {
+    if (loading) {
+      cancelSearch();
+    }
+    loadToken++;
+    idCheckToken++;
+    dateList = [];
+    dayResults = [];
+    slotEls = [];
+    monthGroups = [];
+    idxToGroup = [];
+    logCache.clear();
+    main.innerHTML = '';
+    showEmptyState(welcomeText);
+    setFooterDone('No logs loaded yet.');
+    INSTANCES.forEach((_, i) => setInstanceState(i, 'idle'));
+    lastCheckedChannel = null;
+    lastCheckResult = null;
+    manualPick = null;
+    hasSearched = false;
+    searchedChannel = '';
+    updateAutoUi();
+    autoSwitchNote.style.display = 'none';
+    corsBanner.classList.remove('visible');
+    channelInput.value = '';
+    usernameInput.value = '';
+    filterInput.value = '';
+    pendingFilterQuery = null;
+    currentFilterQuery = '';
+    confirmOverlay.classList.remove('visible');
+    setDefaultDates();
+    setView('day');
+    setReverse(true);
+    channelInput.classList.remove('error', 'checking');
+    channelError.style.display = 'none';
+    cancelBtn.style.display = 'none';
+    cancelBtn.disabled = false;
+    cancelBtn.textContent = 'Cancel';
+    cancelRequested = false;
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+    }
+    loading = false;
+    setControlsDisabled(false);
+    filterInput.disabled = true;
+    loadBtn.disabled = false;
+    setLoadButtonLoading(false);
+    statusBar.classList.remove('visible');
+  });
+
+  loadBtn.addEventListener('click', loadRange);
+  usernameInput.addEventListener('input', () => {
+    clearTimeout(userAvailTimer);
+    refreshPeriodState();
+    userAvailTimer = setTimeout(verifyUserAvailability, 600);
+  });
+  [dayInput, monthSelect, yearInput].forEach(el => {
+    el.addEventListener('input', refreshPeriodState);
+    el.addEventListener('change', refreshPeriodState);
+  });
+  viewSeg.addEventListener('click', () => setTimeout(refreshPeriodState, 0));
+  document.querySelectorAll('.clear-btn').forEach(btn => {
+    const input = btn.parentElement.querySelector('input');
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('click', () => {
+      if (input.disabled) return;
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+  });
+  channelInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadRange(); });
+  usernameInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadRange(); });
+
+  function closeSources() {
+    srcPop.hidden = true;
+    srcBtn.setAttribute('aria-expanded', 'false');
+  }
+  function renderSources() {
+    const labels = sourcesInfo.rows.map(r => r.label);
+    srcBtn.querySelector('.src-full').textContent = labels.join(' + ');
+    srcBtn.querySelector('.src-short').textContent = labels[0] + (labels.length > 1 ? ' +' + (labels.length - 1) : '');
+    const list = srcPop.querySelector('.src-list');
+    list.textContent = '';
+    sourcesInfo.rows.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'src-row';
+      const dot = document.createElement('span');
+      dot.className = 'src-dot';
+      const name = document.createElement('span');
+      name.textContent = r.label;
+      const meta = document.createElement('span');
+      meta.className = 'src-meta';
+      if (r.n) meta.textContent = plural(r.n, sourcesInfo.unit);
+      row.appendChild(dot);
+      row.appendChild(name);
+      row.appendChild(meta);
+      list.appendChild(row);
+    });
+    srcPop.querySelector('.src-note').textContent = INSTANCES.length ? `Picked automatically from ${plural(INSTANCES.length, 'instance')}.` : 'Picked automatically.';
+  }
+  function syncSources(show) {
+    const on = !!(show && sourcesInfo);
+    srcBtn.hidden = !on;
+    if (on) renderSources(); else closeSources();
+  }
+  srcBtn.addEventListener('click', () => {
+    const open = srcPop.hidden;
+    srcPop.hidden = !open;
+    srcBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!srcPop.hidden && !srcPop.contains(e.target) && !srcBtn.contains(e.target)) closeSources();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSources(); });
+
+  function setFooterLoading(completed, total, ok) {
+    sourcesInfo = null;
+    syncSources(false);
+    summaryPulse.style.display = 'inline-block';
+    summaryText.textContent = `Loading ${currentChannel}... ${completed}/${total} fetched (${ok} with logs so far)`;
+  }
+  function setFooterDone(text, withSources) {
+    summaryPulse.style.display = 'none';
+    summaryText.textContent = text;
+    syncSources(!!withSources);
+  }
+
+  function updateDisplayForResult(idx, result) {
+    const q = filterInput.value.trim();
+    const flatMode = currentView === 'day' || (currentUserMode && currentView === 'month') || q;
+
+    if (flatMode) {
+      if (slotEls[idx]) fillSlotExpanded(slotEls[idx], result, q);
+    } else {
+      if (slotEls[idx]) fillSlotCollapsed(slotEls[idx], result);
+      const gi = idxToGroup[idx];
+      if (gi !== undefined && gi >= 0) {
+        updateGroupHeader(gi);
+        if (result.status === 'ok' && monthGroups[gi] && monthGroups[gi].expanded) {
+          rebuildMonthBody(gi);
+        }
+      }
+    }
+  }
+
+  function buildDateList(view) {
+    const today = getUTCToday();
+    const todayMidnight = utcMidnight(today.year, today.month, today.day);
+
+    if (view === 'day') {
+      const raw = dayInput.value;
+      if (!raw) return { list: [], isFuture: false, label: '', invalid: true };
+      const [y, m, d] = raw.split('-').map(n => parseInt(n, 10));
+      const target = utcMidnight(y, m, d);
+      const isFuture = target > todayMidnight;
+      const label = `${MONTHS[m-1]} ${d}, ${y}`;
+      return { list: isFuture ? [] : [{ year: y, month: m, day: d }], isFuture, label };
+    }
+
+    if (view === 'month') {
+      const year = parseInt(yearInput.value, 10);
+      const month = parseInt(monthSelect.value, 10);
+      const fullDays = daysInMonth(year, month);
+      const selectedMonthStart = utcMidnight(year, month, 1);
+      const isCurrentMonth = year === today.year && month === today.month;
+      const isFuture = selectedMonthStart > todayMidnight && !isCurrentMonth;
+      let total;
+      if (isFuture) total = 0;
+      else if (isCurrentMonth) total = today.day;
+      else total = fullDays;
+      const list = Array.from({ length: total }, (_, i) => ({ year, month, day: i + 1 }));
+      const label = `${MONTHS[month-1]} ${year}`;
+      const inProgressNote = (isCurrentMonth && total < fullDays)
+        ? ` (${label} is still in progress: showing through the ${total}${ordinal(total)}. Reload later for more.)`
+        : '';
+      return { list, isFuture, label, inProgressNote };
+    }
+
+    const year = parseInt(yearInput.value, 10);
+    const isFutureYear = year > today.year;
+    const isCurrentYear = year === today.year;
+    let list = [];
+    if (!isFutureYear) {
+      for (let m = 1; m <= 12; m++) {
+        if (isCurrentYear && m > today.month) break;
+        const dim = daysInMonth(year, m);
+        const limit = (isCurrentYear && m === today.month) ? today.day : dim;
+        for (let d = 1; d <= limit; d++) list.push({ year, month: m, day: d });
+      }
+    }
+    const label = `${year}`;
+    const fullDaysInYear = (Date.UTC(year, 11, 31) - Date.UTC(year, 0, 1)) / 86400000 + 1;
+    const inProgressNote = (isCurrentYear && list.length < fullDaysInYear)
+      ? ` (${year} is still in progress: showing through today. Reload later for more.)`
+      : '';
+    return { list, isFuture: isFutureYear, label, inProgressNote };
+  }
+
+  function buildDateListUserMode(view) {
+    const today = getUTCToday();
+    const todayMidnight = utcMidnight(today.year, today.month, today.day);
+
+    if (view === 'day') {
+      const raw = dayInput.value;
+      if (!raw) return { list: [], isFuture: false, label: '', invalid: true };
+      const [y, m, d] = raw.split('-').map(n => parseInt(n, 10));
+      const target = utcMidnight(y, m, d);
+      const isFuture = target > todayMidnight;
+      const label = `${MONTHS[m-1]} ${d}, ${y}`;
+      return { list: isFuture ? [] : [{ year: y, month: m, day: d }], isFuture, label };
+    }
+
+    if (view === 'month') {
+      const year = parseInt(yearInput.value, 10);
+      const month = parseInt(monthSelect.value, 10);
+      const monthStart = utcMidnight(year, month, 1);
+      const isCurrentMonth = year === today.year && month === today.month;
+      const isFuture = monthStart > todayMidnight && !isCurrentMonth;
+      const label = `${MONTHS[month-1]} ${year}`;
+      return { list: isFuture ? [] : [{ year, month, day: null }], isFuture, label };
+    }
+
+    const year = parseInt(yearInput.value, 10);
+    const isFutureYear = year > today.year;
+    const isCurrentYear = year === today.year;
+    let list = [];
+    if (!isFutureYear) {
+      const lastMonth = isCurrentYear ? today.month : 12;
+      for (let m = 1; m <= lastMonth; m++) list.push({ year, month: m, day: null });
+    }
+    const label = `${year}`;
+    const inProgressNote = (isCurrentYear && list.length < 12)
+      ? ` (${year} is still in progress: showing through the current month. Reload later for more.)`
+      : '';
+    return { list, isFuture: isFutureYear, label, inProgressNote };
+  }
+
+})();
+</script>
+<script>
+(function () {
+  const app = document.querySelector('.app');
+  const mq = window.matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse)');
+  const main = document.getElementById('main');
+  const pillText = document.getElementById('mPillText');
+  const filterInput = document.getElementById('filter');
+  const channelInput = document.getElementById('channel');
+  const usernameInput = document.getElementById('username');
+  const dayInput = document.getElementById('day');
+  const monthSelect = document.getElementById('month');
+  const yearInput = document.getElementById('year');
+  const viewSeg = document.getElementById('viewSeg');
+  const loadBtn = document.getElementById('loadBtn');
+  const channelError = document.getElementById('channelError');
+  const header = document.querySelector('header');
+  const scrim = document.getElementById('mScrim');
+  const grab = document.getElementById('mGrab');
+  const mBar = document.getElementById('mBar');
+  const fRow = document.getElementById('mFrow');
+  const fBtn = document.getElementById('mFbtn');
+  const fBox = document.getElementById('mFbox');
+  const fField = document.querySelector('.f-filter');
+  const filterWrap = filterInput.parentElement;
+  const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let pendingLoad = 0;
+  let lastPill = null;
+
+  const pill = document.getElementById('mPill');
+  function clearDrag() {
+    header.style.transition = '';
+    header.style.transform = '';
+    scrim.style.transition = '';
+    scrim.style.opacity = '';
+  }
+  function openSheet() { clearDrag(); app.classList.add('m-open'); pill.setAttribute('aria-expanded', 'true'); }
+  function closeSheet() { clearDrag(); app.classList.remove('m-open'); pill.setAttribute('aria-expanded', 'false'); }
+
+  function setFilterRow(show) {
+    fRow.classList.toggle('show', show);
+    fBtn.classList.toggle('open', show);
+    fBtn.setAttribute('aria-expanded', String(show));
+    if (show) {
+      if (!filterInput.disabled) filterInput.focus({ preventScroll: true });
+    } else if (document.activeElement === filterInput) {
+      filterInput.blur();
+    }
+  }
+
+  // On phones the filter box lives in the slide-in row under the bar; on desktop it goes back to the header.
+  function placeFilter() {
+    if (mq.matches) {
+      if (filterWrap.parentElement !== fBox) fBox.appendChild(filterWrap);
+    } else {
+      if (filterWrap.parentElement !== fField) fField.appendChild(filterWrap);
+      setFilterRow(false);
+    }
+  }
+
+  function periodLabel() {
+    const view = viewSeg.querySelector('.seg-btn.active');
+    const v = view ? view.dataset.view : 'day';
+    if (v === 'year') return ['Year', yearInput.value];
+    if (v === 'month') {
+      const m = parseInt(monthSelect.value, 10);
+      return ['Month', (SHORT[m - 1] || '') + ' ' + yearInput.value];
+    }
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayInput.value);
+    return ['Day', mt ? SHORT[parseInt(mt[2], 10) - 1] + ' ' + parseInt(mt[3], 10) + ', ' + mt[1] : dayInput.value];
+  }
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  function sync() {
+    const start = !!document.getElementById('bgToggle');
+    const chan = channelInput.value.trim();
+    let html = 'Search logs';
+    if (!start && chan) {
+      const pl = periodLabel();
+      const user = usernameInput.value.trim();
+      html = '<b>' + esc(chan) + '</b>' + (user ? ' &middot; ' + esc(user) : '') + ' &middot; ' + pl[0] + ' &middot; ' + esc(pl[1]);
+    }
+    if (html !== lastPill) { pillText.innerHTML = html; lastPill = html; }
+    const q = filterInput.value.trim();
+    mBar.classList.toggle('nofilter', start);
+    mBar.classList.toggle('fa', !start && !!q);
+    fBtn.disabled = filterInput.disabled;
+    if (start && fRow.classList.contains('show')) setFilterRow(false);
+  }
+  const later = () => setTimeout(sync, 0);
+
+  pill.addEventListener('click', openSheet);
+  document.getElementById('mSheetClose').addEventListener('click', closeSheet);
+  scrim.addEventListener('click', closeSheet);
+  document.getElementById('mLogo').addEventListener('click', () => {
+    document.getElementById('brandWrap').click();
+    closeSheet();
+    setFilterRow(false);
+    later();
+  });
+  fBtn.addEventListener('click', () => { if (!fBtn.disabled) setFilterRow(!fRow.classList.contains('show')); });
+  document.getElementById('mFdone').addEventListener('click', () => setFilterRow(false));
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('#mStart')) openSheet();
+  });
+
+  function channelErrorShown() {
+    return channelInput.classList.contains('error') || (channelError.style.display && channelError.style.display !== 'none');
+  }
+  function onLoadRequested() {
+    if (!mq.matches || !channelInput.value.trim() || channelErrorShown()) return;
+    pendingLoad = Date.now();
+    closeSheet();
+    setFilterRow(false);
+  }
+  loadBtn.addEventListener('click', onLoadRequested);
+  [channelInput, usernameInput].forEach(el => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') onLoadRequested(); }));
+  filterInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && mq.matches) filterInput.blur();
+  });
+  new MutationObserver(() => {
+    if (!mq.matches || !pendingLoad) return;
+    if (Date.now() - pendingLoad > 15000) { pendingLoad = 0; return; }
+    if (channelErrorShown()) { pendingLoad = 0; openSheet(); }
+  }).observe(channelError, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(() => {
+    if (!mq.matches || !pendingLoad) return;
+    if (Date.now() - pendingLoad > 15000) { pendingLoad = 0; return; }
+    const note = main.querySelector('.empty-state');
+    if (note && /^Fix the channel name above/.test(note.textContent.trim())) { pendingLoad = 0; openSheet(); }
+  }).observe(main, { childList: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !app.classList.contains('m-open')) return;
+    closeSheet();
+  });
+  mq.addEventListener('change', () => { if (!mq.matches) closeSheet(); placeFilter(); });
+
+  // Swipe the handle or the title row down to close the sheet.
+  let startY = 0, dy = 0, lastY = 0, lastT = 0, vel = 0, drag = false;
+  grab.addEventListener('pointerdown', (e) => {
+    if (!app.classList.contains('m-open') || e.target.closest('button')) return;
+    drag = true;
+    startY = lastY = e.clientY;
+    lastT = performance.now();
+    dy = 0;
+    vel = 0;
+    header.style.transition = 'none';
+    scrim.style.transition = 'none';
+    try { grab.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  grab.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    dy = Math.max(0, e.clientY - startY);
+    const now = performance.now(), dt = now - lastT;
+    if (dt > 0) vel = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastT = now;
+    header.style.transform = 'translateY(' + dy + 'px)';
+    scrim.style.opacity = String(Math.max(0, 1 - dy / Math.max(1, header.offsetHeight)));
+  });
+  function endDrag(cancelled) {
+    if (!drag) return;
+    drag = false;
+    const close = !cancelled && (dy > header.offsetHeight / 3 || (vel > 0.6 && dy > 20));
+    clearDrag();
+    if (close) closeSheet();
+  }
+  grab.addEventListener('pointerup', () => endDrag(false));
+  grab.addEventListener('pointercancel', () => endDrag(true));
+
+  ['input', 'change', 'click'].forEach(t => header.addEventListener(t, later));
+  filterInput.addEventListener('input', sync);
+  new MutationObserver(sync).observe(filterInput, { attributes: true, attributeFilter: ['disabled'] });
+  new MutationObserver(later).observe(main, { childList: true });
+  new MutationObserver(later).observe(document.getElementById('summaryText'), { childList: true, characterData: true, subtree: true });
+  placeFilter();
+  sync();
+})();
+</script>
+<script>
+(function () {
+  const canvas = document.getElementById('aurora-bg');
+  if (!canvas || document.documentElement.classList.contains('raw-mode')) return;
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  const PALETTE = [
+    [145, 70, 255],
+    [176, 98, 255],
+    [108, 52, 220],
+    [120, 90, 255],
+    [200, 140, 255]
+  ];
+
+  const SPRITE_SIZE = 256;
+  const sprites = PALETTE.map(function (p) {
+    const c = document.createElement('canvas');
+    c.width = c.height = SPRITE_SIZE;
+    const g = c.getContext('2d');
+    const r = SPRITE_SIZE / 2;
+    const grad = g.createRadialGradient(r, r, 0, r, r, r);
+    const rgba = a => 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + a + ')';
+    grad.addColorStop(0.00, rgba(0.10));
+    grad.addColorStop(0.20, rgba(0.09));
+    grad.addColorStop(0.40, rgba(0.07));
+    grad.addColorStop(0.60, rgba(0.045));
+    grad.addColorStop(0.78, rgba(0.022));
+    grad.addColorStop(0.92, rgba(0.008));
+    grad.addColorStop(1.00, rgba(0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+    return c;
+  });
+
+  let w = 0, h = 0;
+  let t = 0;
+  let last = 0;
+  let running = !document.hidden;
+  let particles = [];
+  let mx = -1e9, my = -1e9;
+  let lastMove = -1e9;
+
+  const TWO_PI = Math.PI * 2;
+  const PUSH_R = 150;
+  const PUSH_R2 = PUSH_R * PUSH_R;
+  const PUSH_ACCEL = 520;
+
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    mx = e.clientX;
+    my = e.clientY;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  document.addEventListener('pointerout', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    if (!e.relatedTarget) { mx = -1e9; my = -1e9; }
+  });
+
+  function build() {
+    particles = [];
+    for (let i = 0; i < 75; i++) {
+      const vx = (Math.random() - 0.5) * 2 * (0.006 + Math.random() * 0.009);
+      const vy = (Math.random() - 0.5) * 2 * (0.006 + Math.random() * 0.009);
+      particles.push({
+        fx: Math.random(),
+        fy: Math.random(),
+        vx: vx,
+        vy: vy,
+        sprite: sprites[i % sprites.length],
+        radius: 2.5 + Math.random() * 11,
+        wobbleAmp: 0.6 + Math.random() * 1.8,
+        wobbleRate: 0.3 + Math.random() * 0.7,
+        wobblePhase: Math.random() * TWO_PI,
+        wobblePhaseY: Math.random() * TWO_PI,
+        baseAlpha: 0.18 + Math.random() * 0.24,
+        twinkleAmp: 0.25 + Math.random() * 0.30,
+        twinkleRate: 0.7 + Math.random() * 1.5,
+        twinklePhase: Math.random() * TWO_PI,
+        pushX: 0,
+        pushY: 0,
+        pushVX: 0,
+        pushVY: 0
+      });
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = rect.width;
+    h = rect.height;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    running = !document.hidden;
+    if (running) last = 0;
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(resize).observe(canvas);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  resize();
+  build();
+
+  function draw(dt) {
+    ctx.fillStyle = '#0b0b0f';
+    ctx.fillRect(0, 0, w, h);
+    if (!w || !h) return;
+
+    const hovering = mx > -1e8 && my > -1e8;
+    const vDamp = Math.pow(0.88, dt * 60);
+    const pDamp = Math.pow(0.95, dt * 60);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      p.fx += p.vx * dt;
+      p.fy += p.vy * dt;
+
+      const padX = (p.radius + 20) / w;
+      const padY = (p.radius + 20) / h;
+      if (p.fx < -padX) p.fx = 1 + padX;
+      else if (p.fx > 1 + padX) p.fx = -padX;
+      if (p.fy < -padY) p.fy = 1 + padY;
+      else if (p.fy > 1 + padY) p.fy = -padY;
+
+      const wobX = p.wobbleAmp * Math.sin(t * p.wobbleRate + p.wobblePhase);
+      const wobY = p.wobbleAmp * Math.cos(t * p.wobbleRate * 0.8 + p.wobblePhaseY);
+
+      let cx = p.fx * w + wobX + p.pushX;
+      let cy = p.fy * h + wobY + p.pushY;
+
+      let brightBoost = 0;
+      if (hovering) {
+        const mdx = cx - mx;
+        const mdy = cy - my;
+        const d2 = mdx * mdx + mdy * mdy;
+        if (d2 < PUSH_R2 && d2 > 1) {
+          const dist = Math.sqrt(d2);
+          const f = 1 - dist / PUSH_R;
+          const accel = f * f * PUSH_ACCEL;
+          p.pushVX += (mdx / dist) * accel * dt;
+          p.pushVY += (mdy / dist) * accel * dt;
+          brightBoost = f * 0.28;
+        }
+      }
+
+      p.pushX += p.pushVX * dt;
+      p.pushY += p.pushVY * dt;
+      p.pushVX *= vDamp;
+      p.pushVY *= vDamp;
+      p.pushX *= pDamp;
+      p.pushY *= pDamp;
+
+      cx = p.fx * w + wobX + p.pushX;
+      cy = p.fy * h + wobY + p.pushY;
+
+      const raw = 0.5 + 0.5 * Math.sin(t * p.twinkleRate + p.twinklePhase);
+      const bright = Math.pow(raw, 1.5);
+
+      const alpha = Math.max(0.04, Math.min(0.98, p.baseAlpha + p.twinkleAmp * bright + brightBoost));
+      const r = p.radius * (0.82 + 0.36 * bright + brightBoost * 0.55);
+
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(p.sprite, cx - r, cy - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const rootEl = document.documentElement;
+  let looping = false;
+
+  function start() {
+    if (looping || rootEl.classList.contains('bg-plain')) return;
+    looping = true;
+    last = 0;
+    requestAnimationFrame(frame);
+  }
+
+  function frame(ts) {
+    if (rootEl.classList.contains('bg-plain')) { looping = false; return; }
+    requestAnimationFrame(frame);
+    if (!running) { last = ts; return; }
+    if (last && ts - lastMove > 1500 && ts - last < 30) return;
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
+    last = ts;
+    t += dt;
+    draw(dt);
+  }
+  document.addEventListener('bgchange', start);
+  start();
+})();
+</script>
+</body>
+</html>
