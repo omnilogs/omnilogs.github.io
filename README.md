@@ -1,4 +1,4 @@
-# OmniLogs: Ultimate Twitch Logs Tool
+# OmniLogs
  
 </div>
  
