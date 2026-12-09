@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://omnilogs.github.io/" target="_blank">
+    <img width="470" height="265" alt="omnilogs-logo" src="https://github.com/omnilogs/omnilogs.github.io/blob/main/logo.png?raw=true" />
+  </a>
+</p>
+
 # OmniLogs
  
 </div>
