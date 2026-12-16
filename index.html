@@ -1298,8 +1298,8 @@
   </div>
 
   <div class="row-menu bg-menu" id="bgMenu" role="menu" aria-label="Background style" hidden>
-    <button type="button" role="menuitemradio" data-bg="aurora">Aurora</button>
-    <button type="button" role="menuitemradio" data-bg="tide">Tide</button>
+    <button type="button" role="menuitemradio" data-bg="aurora">Stardust</button>
+    <button type="button" role="menuitemradio" data-bg="tide">Ripple</button>
     <button type="button" role="menuitemradio" data-bg="contour">Contour</button>
   </div>
 
@@ -2215,7 +2215,7 @@
   function syncBgToggle() {
     const s = rootEl.dataset.bgStyle;
     const name = main.querySelector('[data-bg-name]');
-    if (name) name.textContent = 'Style: ' + (s === 'tide' ? 'Tide' : s === 'contour' ? 'Contour' : 'Aurora');
+    if (name) name.textContent = 'Style: ' + (s === 'tide' ? 'Ripple' : s === 'contour' ? 'Contour' : 'Stardust');
     const sw = document.getElementById('bgToggle');
     if (!sw) return;
     const animated = !rootEl.classList.contains('bg-plain');
@@ -4655,7 +4655,7 @@
   }
   const EFFECTS = {
     aurora: function () {
-  // Aurora (stars): the drifting particles you have now, redrawn as crisp points in three depths.
+  // Stardust (internal name: aurora): the drifting particles you have now, redrawn as crisp points in three depths.
   const effect = (function () {
     const halo = document.createElement('canvas');
     halo.width = halo.height = 64;
@@ -4727,7 +4727,7 @@
       return effect;
     },
     tide: function () {
-  // Tide: a quiet dot lattice with a slow swell. Moving the mouse sends ripples across it.
+  // Ripple (internal name: tide): a quiet dot lattice with a slow swell. Moving the mouse sends ripples across it.
   const effect = (function () {
     const GAP = 26;
     const LEVELS = 14;
