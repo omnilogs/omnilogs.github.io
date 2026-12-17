@@ -5985,22 +5985,56 @@ window.__mgSkin = (function () {
     for (let i = a.TIER_AT.length - 1; i > 0; i--) { if (n >= a.TIER_AT[i]) { k = i; break; } }
     return k;
   }
+  const MEDAL = [
+    { text: '#ffd54a', glow: 'rgba(255,200,60,0.95)', hi: '#fff3b0', lo: '#d99a00', bg: 'rgba(255,200,60,0.14)', edge: 'rgba(255,205,70,0.55)' },
+    { text: '#e8eff8', glow: 'rgba(205,225,255,0.9)', hi: '#ffffff', lo: '#9aabc0', bg: 'rgba(205,225,255,0.11)', edge: 'rgba(215,230,250,0.45)' },
+    { text: '#ee9a5e', glow: 'rgba(235,140,70,0.9)', hi: '#ffd2a6', lo: '#a85a24', bg: 'rgba(235,140,70,0.13)', edge: 'rgba(235,145,75,0.5)' }
+  ];
   function rows(c, g, a, best, y0, step) {
     const sb = g.sb;
     if (sb.state === 'error') { text(c, 'Scoreboard offline', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
     if (sb.state === 'idle' || (sb.state === 'loading' && (g.state === 'over' || !sb.top.length))) { text(c, 'Loading scores', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
-    const mine = sb.rank >= 0 ? sb.rank : (g.state === 'ready' ? sb.top.indexOf(best) : -1);
+    const mine = sb.rank, rh = step - 3, big = step >= 20, X0 = 72, RW = 156;
     for (let i = 0; i < 10; i++) {
-      const y = y0 + i * step, n = sb.top[i];
-      if (i === mine) {
-        a.rr(c, 92, y - step / 2 + 1, 116, step - 2, 6);
-        c.fillStyle = 'rgba(176,132,255,0.18)';
-        c.fill();
+      const y = y0 + i * step, n = sb.top[i], m = i < 3 && n !== undefined ? MEDAL[i] : null;
+      a.rr(c, X0, y - rh / 2, RW, rh, 7);
+      c.fillStyle = 'rgba(16,14,24,0.92)';
+      c.fill();
+      c.fillStyle = m ? m.bg : i === mine ? 'rgba(176,132,255,0.2)' : 'rgba(255,255,255,0.05)';
+      c.fill();
+      if (m || i === mine) {
+        c.strokeStyle = i === mine && !m ? 'rgba(212,181,255,0.9)' : m ? m.edge : 'rgba(212,181,255,0.9)';
+        c.lineWidth = 1;
+        c.stroke();
       }
-      text(c, String(i + 1), 120, y, 11, 400, 'rgba(139,139,150,0.9)', 'right');
-      if (n === undefined) { text(c, '-', 134, y, 13, 400, 'rgba(139,139,150,0.5)', 'left'); continue; }
+      if (i === mine && m) {
+        a.rr(c, X0 - 2, y - rh / 2 - 2, RW + 4, rh + 4, 9);
+        c.strokeStyle = 'rgba(212,181,255,0.85)';
+        c.stroke();
+      }
+      if (m) {
+        const r = Math.max(6, rh / 2 - 1.5), bx = X0 + 15;
+        c.save();
+        c.shadowColor = m.glow;
+        c.shadowBlur = 10;
+        const gr = c.createLinearGradient(bx, y - r, bx, y + r);
+        gr.addColorStop(0, m.hi);
+        gr.addColorStop(1, m.lo);
+        c.fillStyle = gr;
+        c.beginPath(); c.arc(bx, y, r, 0, 6.2832); c.fill();
+        c.restore();
+        text(c, String(i + 1), bx, y + 0.5, big ? 11 : 10, 800, '#1b1204');
+        c.save();
+        c.shadowColor = m.glow;
+        c.shadowBlur = 12;
+        text(c, String(n), X0 + RW - 12, y + 0.5, big ? 16 : 14.5, 800, m.text, 'right');
+        c.restore();
+        continue;
+      }
+      text(c, String(i + 1), X0 + 15, y, 11, 600, 'rgba(205,205,220,0.9)');
+      if (n === undefined) { text(c, '-', X0 + RW - 12, y, 13, 400, 'rgba(139,139,150,0.55)', 'right'); continue; }
       const k = tierOf(a, n);
-      text(c, String(n), 134, y, 13, i === mine ? 700 : 500, k === 0 ? '#d4b5ff' : 'rgb(' + tierRgb(g, k) + ')', 'left');
+      text(c, String(n), X0 + RW - 12, y, big ? 14.5 : 13.5, 600, k === 0 ? '#e4d3ff' : 'rgb(' + tierRgb(g, k) + ')', 'right');
     }
   }
 
@@ -6150,10 +6184,10 @@ window.__mgSkin = (function () {
         c.fillRect(0, 0, a.W, a.H);
       }
       if (g.state === 'ready' && g.board) {
-        c.fillStyle = 'rgba(11,11,15,0.72)';
+        c.fillStyle = 'rgba(11,11,15,0.86)';
         c.fillRect(0, 0, a.W, a.H);
         text(c, 'Top 10', a.W / 2, 52, 16, 600, '#d4b5ff');
-        text(c, 'Best runs from all players', a.W / 2, 74, 11, 400, '#8b8b96');
+        text(c, 'Best run of each player', a.W / 2, 74, 11, 400, '#8b8b96');
         rows(c, g, a, best, 104, 21);
         text(c, 'Tap to close', a.W / 2, 340, 12, 500, '#b48cff');
       } else if (g.state === 'ready') {
@@ -6167,7 +6201,7 @@ window.__mgSkin = (function () {
         }
       }
       if (g.state === 'over') {
-        c.fillStyle = 'rgba(11,11,15,0.62)';
+        c.fillStyle = g.sb.on ? 'rgba(11,11,15,0.82)' : 'rgba(11,11,15,0.62)';
         c.fillRect(0, 0, a.W, a.H);
         if (g.sb.on) {
           text(c, String(g.score), a.W / 2, 50, 44, 300, '#d4b5ff');
@@ -6261,6 +6295,28 @@ window.__mgSkin = (function () {
       return r.json();
     }, function (e) { clearTimeout(to); throw e; });
   }
+  const PID_KEY = 'omnilogs-game-pid';
+  let sessionPid = '';
+  function makePid() {
+    const b = new Uint8Array(16);
+    try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    return Array.from(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  }
+  function readPid() {
+    try {
+      const v = localStorage.getItem(PID_KEY);
+      if (v && /^[0-9a-f]{32}$/.test(v)) return v;
+      const n = makePid();
+      localStorage.setItem(PID_KEY, n);
+      return n;
+    } catch (e) {
+      return sessionPid || (sessionPid = makePid());
+    }
+  }
+  function sbRank(d, top) {
+    const r = d && Number.isInteger(d.rank) ? d.rank : d && Number.isInteger(d.me) ? d.me : -1;
+    return r >= 0 && r < top.length ? r : -1;
+  }
   function sbTop(d) {
     if (!d || !Array.isArray(d.top)) throw new Error('shape');
     return d.top.filter(function (n) { return Number.isInteger(n) && n > 0; }).slice(0, 10);
@@ -6270,15 +6326,16 @@ window.__mgSkin = (function () {
     const seq = ++sbSeq;
     sb.state = 'loading';
     sb.rank = -1;
-    sbFetch('/top').then(function (d) {
+    sbFetch('/top?p=' + readPid()).then(function (d) {
       if (seq !== sbSeq) return;
       sb.top = sbTop(d);
+      sb.rank = sbRank(d, sb.top);
       sb.state = 'ok';
     }).catch(function () { if (seq === sbSeq) sb.state = 'error'; });
   }
   function sbStart() {
     if (!sb.on) return;
-    g.tokP = sbFetch('/start').then(function (d) { return d && typeof d.t === 'string' ? d.t : null; }).catch(function () { return null; });
+    g.tokP = sbFetch('/start?p=' + readPid()).then(function (d) { return d && typeof d.t === 'string' ? d.t : null; }).catch(function () { return null; });
   }
   function sbSubmit() {
     if (!sb.on) return;
@@ -6287,11 +6344,11 @@ window.__mgSkin = (function () {
     sb.rank = -1;
     tp.then(function (tok) {
       if (tok && score > 0) return sbFetch('/submit', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: tok, s: score }) });
-      return sbFetch('/top');
+      return sbFetch('/top?p=' + readPid());
     }).then(function (d) {
       if (seq !== sbSeq) return;
       sb.top = sbTop(d);
-      sb.rank = d && Number.isInteger(d.rank) && d.rank >= 0 && d.rank < sb.top.length ? d.rank : -1;
+      sb.rank = sbRank(d, sb.top);
       sb.state = 'ok';
     }).catch(function () { if (seq === sbSeq) sb.state = 'error'; });
   }
