@@ -5986,55 +5986,45 @@ window.__mgSkin = (function () {
     return k;
   }
   const MEDAL = [
-    { text: '#ffd54a', glow: 'rgba(255,200,60,0.95)', hi: '#fff3b0', lo: '#d99a00', bg: 'rgba(255,200,60,0.14)', edge: 'rgba(255,205,70,0.55)' },
-    { text: '#e8eff8', glow: 'rgba(205,225,255,0.9)', hi: '#ffffff', lo: '#9aabc0', bg: 'rgba(205,225,255,0.11)', edge: 'rgba(215,230,250,0.45)' },
-    { text: '#ee9a5e', glow: 'rgba(235,140,70,0.9)', hi: '#ffd2a6', lo: '#a85a24', bg: 'rgba(235,140,70,0.13)', edge: 'rgba(235,145,75,0.5)' }
+    { text: '#ffd54a', glow: 'rgba(255,200,60,0.95)' },
+    { text: '#e8eff8', glow: 'rgba(205,225,255,0.9)' },
+    { text: '#ee9a5e', glow: 'rgba(235,140,70,0.9)' }
   ];
-  function rows(c, g, a, best, y0, step) {
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+  function rows(c, g, a, best, y0, hTop, hRest) {
     const sb = g.sb;
-    if (sb.state === 'error') { text(c, 'Scoreboard offline', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
-    if (sb.state === 'idle' || (sb.state === 'loading' && (g.state === 'over' || !sb.top.length))) { text(c, 'Loading scores', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
-    const mine = sb.rank, rh = step - 3, big = step >= 20, X0 = 72, RW = 156;
+    if (sb.state === 'error') { text(c, 'Scoreboard offline', a.W / 2, y0 + 80, 12, 400, '#8b8b96'); return; }
+    if (sb.state === 'idle' || (sb.state === 'loading' && (g.state === 'over' || !sb.top.length))) { text(c, 'Loading scores', a.W / 2, y0 + 80, 12, 400, '#8b8b96'); return; }
+    const mine = sb.rank, big = hTop >= 30, X0 = 58, RW = 184;
+    let y = y0;
     for (let i = 0; i < 10; i++) {
-      const y = y0 + i * step, n = sb.top[i], m = i < 3 && n !== undefined ? MEDAL[i] : null;
-      a.rr(c, X0, y - rh / 2, RW, rh, 7);
-      c.fillStyle = 'rgba(16,14,24,0.92)';
-      c.fill();
-      c.fillStyle = m ? m.bg : i === mine ? 'rgba(176,132,255,0.2)' : 'rgba(255,255,255,0.05)';
-      c.fill();
-      if (m || i === mine) {
-        c.strokeStyle = i === mine && !m ? 'rgba(212,181,255,0.9)' : m ? m.edge : 'rgba(212,181,255,0.9)';
-        c.lineWidth = 1;
-        c.stroke();
+      const top = i < 3, h = top ? hTop : hRest, cy = y + h / 2, n = sb.top[i], m = top ? MEDAL[i] : null;
+      if (i < 9) {
+        c.fillStyle = 'rgba(255,255,255,0.06)';
+        c.fillRect(X0, Math.round(y + h) - 1, RW, 1);
       }
-      if (i === mine && m) {
-        a.rr(c, X0 - 2, y - rh / 2 - 2, RW + 4, rh + 4, 9);
-        c.strokeStyle = 'rgba(212,181,255,0.85)';
+      if (i === mine) {
+        a.rr(c, X0 - 3, y + 1, RW + 6, h - 2, 6);
+        c.strokeStyle = 'rgba(212,181,255,0.9)';
+        c.lineWidth = 1.5;
         c.stroke();
       }
       if (m) {
-        const r = Math.max(6, rh / 2 - 1.5), bx = X0 + 15;
-        c.save();
-        c.shadowColor = m.glow;
-        c.shadowBlur = 10;
-        const gr = c.createLinearGradient(bx, y - r, bx, y + r);
-        gr.addColorStop(0, m.hi);
-        gr.addColorStop(1, m.lo);
-        c.fillStyle = gr;
-        c.beginPath(); c.arc(bx, y, r, 0, 6.2832); c.fill();
-        c.restore();
-        text(c, String(i + 1), bx, y + 0.5, big ? 11 : 10, 800, '#1b1204');
         c.save();
         c.shadowColor = m.glow;
         c.shadowBlur = 12;
-        text(c, String(n), X0 + RW - 12, y + 0.5, big ? 16 : 14.5, 800, m.text, 'right');
+        text(c, ORD[i], X0 + 8, cy, big ? 15 : 13.5, 800, m.text, 'left');
         c.restore();
-        continue;
+      } else {
+        text(c, ORD[i], X0 + 8, cy, big ? 11.5 : 10.5, 600, '#9d9db0', 'left');
       }
-      text(c, String(i + 1), X0 + 15, y, 11, 600, 'rgba(205,205,220,0.9)');
-      if (n === undefined) { text(c, '-', X0 + RW - 12, y, 13, 400, 'rgba(139,139,150,0.55)', 'right'); continue; }
-      const k = tierOf(a, n);
-      text(c, String(n), X0 + RW - 12, y, big ? 14.5 : 13.5, 600, k === 0 ? '#e4d3ff' : 'rgb(' + tierRgb(g, k) + ')', 'right');
+      if (n === undefined) {
+        text(c, '-', X0 + RW - 8, cy, 13, 400, 'rgba(139,139,150,0.55)', 'right');
+      } else {
+        const k = tierOf(a, n);
+        text(c, String(n), X0 + RW - 8, cy, top ? (big ? 21 : 18) : (big ? 13.5 : 12.5), top ? 800 : 600, k === 0 ? '#e4d3ff' : 'rgb(' + tierRgb(g, k) + ')', 'right');
+      }
+      y += h;
     }
   }
 
@@ -6188,8 +6178,8 @@ window.__mgSkin = (function () {
         c.fillRect(0, 0, a.W, a.H);
         text(c, 'Top 10', a.W / 2, 52, 16, 600, '#d4b5ff');
         text(c, 'Best run of each player', a.W / 2, 74, 11, 400, '#8b8b96');
-        rows(c, g, a, best, 104, 21);
-        text(c, 'Tap to close', a.W / 2, 340, 12, 500, '#b48cff');
+        rows(c, g, a, best, 92, 30, 20);
+        text(c, 'Tap to close', a.W / 2, 348, 12, 500, '#b48cff');
       } else if (g.state === 'ready') {
         text(c, 'Tap or press Space', a.W / 2, 250, 14, 500, '#d4b5ff');
         text(c, 'Drift through the light', a.W / 2, 271, 12, 400, '#8b8b96');
@@ -6208,8 +6198,8 @@ window.__mgSkin = (function () {
           text(c, 'Best ' + best, a.W / 2, 82, 12.5, 400, '#8b8b96');
           if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 100, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
           text(c, 'Top 10', a.W / 2, 128, 12, 600, '#d4b5ff');
-          rows(c, g, a, best, 152, 17);
-          text(c, 'Tap to drift again', a.W / 2, 356, 13, 500, '#b48cff');
+          rows(c, g, a, best, 140, 26, 17);
+          text(c, 'Tap to drift again', a.W / 2, 364, 13, 500, '#b48cff');
         } else {
           text(c, String(g.score), a.W / 2, 166, 56, 300, '#d4b5ff');
           text(c, 'Best ' + best, a.W / 2, 214, 12.5, 400, '#8b8b96');
