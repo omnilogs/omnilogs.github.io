@@ -1175,6 +1175,9 @@
   .mg[hidden] { display: none; }
   .mg-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
   .mg-title { font-weight: 600; color: #d4b5ff; }
+  .mg-scores { appearance: none; height: 22px; padding: 0 9px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: #b48cff; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }
+  .mg-scores:hover, .mg-scores:focus-visible { border-color: var(--accent-dim); color: #d4b5ff; }
+  .mg-scores[hidden], .mg[data-state="play"] .mg-scores, .mg[data-state="over"] .mg-scores { display: none; }
   .mg-best { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mg-close { appearance: none; background: none; border: 0; border-radius: 6px; width: 26px; height: 26px; padding: 0; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .mg-close:hover, .mg-close:focus-visible { color: var(--text); background: var(--panel-2); }
@@ -1405,7 +1408,7 @@
 </div>
 
 <div class="mg" id="miniGame" role="dialog" aria-label="Star Drift" tabindex="-1" hidden>
-  <div class="mg-head"><span class="mg-title">Star Drift</span><span class="mg-best">Best 0</span><button type="button" class="mg-close" aria-label="Close game" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="mg-head"><span class="mg-title">Star Drift</span><button type="button" class="mg-scores" hidden>Scores</button><span class="mg-best">Best 0</span><button type="button" class="mg-close" aria-label="Close game" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <canvas id="mgCanvas" width="300" height="420" aria-label="Game area. Tap or press Space to flap."></canvas>
   <div class="mg-bottom"><span class="mg-bar"><i></i></span><span class="mg-dot"></span><span class="mg-stat">Not loading anything</span></div>
 </div>
@@ -5977,6 +5980,30 @@ window.__mgSkin = (function () {
     c.restore();
   }
 
+  function tierOf(a, n) {
+    let k = 0;
+    for (let i = a.TIER_AT.length - 1; i > 0; i--) { if (n >= a.TIER_AT[i]) { k = i; break; } }
+    return k;
+  }
+  function rows(c, g, a, best, y0, step) {
+    const sb = g.sb;
+    if (sb.state === 'error') { text(c, 'Scoreboard offline', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
+    if (sb.state === 'idle' || (sb.state === 'loading' && (g.state === 'over' || !sb.top.length))) { text(c, 'Loading scores', a.W / 2, y0 + step * 3, 12, 400, '#8b8b96'); return; }
+    const mine = sb.rank >= 0 ? sb.rank : (g.state === 'ready' ? sb.top.indexOf(best) : -1);
+    for (let i = 0; i < 10; i++) {
+      const y = y0 + i * step, n = sb.top[i];
+      if (i === mine) {
+        a.rr(c, 92, y - step / 2 + 1, 116, step - 2, 6);
+        c.fillStyle = 'rgba(176,132,255,0.18)';
+        c.fill();
+      }
+      text(c, String(i + 1), 120, y, 11, 400, 'rgba(139,139,150,0.9)', 'right');
+      if (n === undefined) { text(c, '-', 134, y, 13, 400, 'rgba(139,139,150,0.5)', 'left'); continue; }
+      const k = tierOf(a, n);
+      text(c, String(n), 134, y, 13, i === mine ? 700 : 500, k === 0 ? '#d4b5ff' : 'rgb(' + tierRgb(g, k) + ')', 'left');
+    }
+  }
+
   function pillar(c, a, x, y0, y1, capAtBottom, th) {
     if (y1 - y0 < 2) return;
     a.rr(c, x + 0.5, y0 + 0.5, a.PW - 1, y1 - y0 - 1, 9);
@@ -6122,7 +6149,14 @@ window.__mgSkin = (function () {
         c.fillStyle = 'rgba(' + tierRgb(g, g.tier) + ',' + Math.min(0.4, g.flash).toFixed(3) + ')';
         c.fillRect(0, 0, a.W, a.H);
       }
-      if (g.state === 'ready') {
+      if (g.state === 'ready' && g.board) {
+        c.fillStyle = 'rgba(11,11,15,0.72)';
+        c.fillRect(0, 0, a.W, a.H);
+        text(c, 'Top 10', a.W / 2, 52, 16, 600, '#d4b5ff');
+        text(c, 'Best runs from all players', a.W / 2, 74, 11, 400, '#8b8b96');
+        rows(c, g, a, best, 104, 21);
+        text(c, 'Tap to close', a.W / 2, 340, 12, 500, '#b48cff');
+      } else if (g.state === 'ready') {
         text(c, 'Tap or press Space', a.W / 2, 250, 14, 500, '#d4b5ff');
         text(c, 'Drift through the light', a.W / 2, 271, 12, 400, '#8b8b96');
         for (let k = 1; k < a.TIER_AT.length; k++) {
@@ -6135,10 +6169,19 @@ window.__mgSkin = (function () {
       if (g.state === 'over') {
         c.fillStyle = 'rgba(11,11,15,0.62)';
         c.fillRect(0, 0, a.W, a.H);
-        text(c, String(g.score), a.W / 2, 166, 56, 300, '#d4b5ff');
-        text(c, 'Best ' + best, a.W / 2, 214, 12.5, 400, '#8b8b96');
-        if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 238, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
-        text(c, 'Tap to drift again', a.W / 2, 266, 13, 500, '#b48cff');
+        if (g.sb.on) {
+          text(c, String(g.score), a.W / 2, 50, 44, 300, '#d4b5ff');
+          text(c, 'Best ' + best, a.W / 2, 82, 12.5, 400, '#8b8b96');
+          if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 100, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
+          text(c, 'Top 10', a.W / 2, 128, 12, 600, '#d4b5ff');
+          rows(c, g, a, best, 152, 17);
+          text(c, 'Tap to drift again', a.W / 2, 356, 13, 500, '#b48cff');
+        } else {
+          text(c, String(g.score), a.W / 2, 166, 56, 300, '#d4b5ff');
+          text(c, 'Best ' + best, a.W / 2, 214, 12.5, 400, '#8b8b96');
+          if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 238, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
+          text(c, 'Tap to drift again', a.W / 2, 266, 13, 500, '#b48cff');
+        }
       }
     }
   };
@@ -6184,9 +6227,15 @@ window.__mgSkin = (function () {
     if (v > best) { best = v; showBest(); }
   });
 
-  const g = { state: 'ready', y: FLOOR / 2, vy: 0, rot: 0, pipes: [], score: 0, dist: 0, t: 0, trail: [], trailT: 0, shake: 0, overAt: 0, id: 0, tier: 0, toast: 0, toastMax: 1.8, flash: 0, v: 0 };
+  const g = { state: 'ready', y: FLOOR / 2, vy: 0, rot: 0, pipes: [], score: 0, dist: 0, t: 0, trail: [], trailT: 0, shake: 0, overAt: 0, id: 0, tier: 0, toast: 0, toastMax: 1.8, flash: 0, v: 0, board: false, sb: null, tokP: null };
   const TIER_AT = [0, 15, 30, 50, 75, 100, 150, 225, 300, 400, 500, 650, 800, 1000, 1250, 1600, 2000];
   const TRAIL_MAX = [18, 22, 26, 28, 30, 34, 34, 38, 40, 36, 36, 38, 36, 40, 42, 44, 48];
+  const SB_URL = 'https://omnilogs-scores.omnilogs-unlisted231.workers.dev';
+  const sb = { on: SB_URL !== '', state: 'idle', top: [], rank: -1 };
+  g.sb = sb;
+  let sbSeq = 0;
+  const scoresBtn = root.querySelector('.mg-scores');
+  scoresBtn.hidden = !sb.on;
   const api = { W, H, FLOOR, PW, BX, BR, TIER_AT, rr: rr, clamp: clamp };
   let open = false, raf = 0, last = 0, acc = 0;
 
@@ -6203,9 +6252,59 @@ window.__mgSkin = (function () {
   }
   function speed() { return 118 + Math.min(g.score, 60) * 1.2 + Math.min(Math.max(g.score - 60, 0), 240) * 0.1; }
 
+  function sbFetch(path, opts) {
+    const ctl = new AbortController();
+    const to = setTimeout(function () { ctl.abort(); }, 6000);
+    return fetch(SB_URL + path, Object.assign({ signal: ctl.signal, cache: 'no-store' }, opts)).then(function (r) {
+      clearTimeout(to);
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    }, function (e) { clearTimeout(to); throw e; });
+  }
+  function sbTop(d) {
+    if (!d || !Array.isArray(d.top)) throw new Error('shape');
+    return d.top.filter(function (n) { return Number.isInteger(n) && n > 0; }).slice(0, 10);
+  }
+  function sbLoad() {
+    if (!sb.on) return;
+    const seq = ++sbSeq;
+    sb.state = 'loading';
+    sb.rank = -1;
+    sbFetch('/top').then(function (d) {
+      if (seq !== sbSeq) return;
+      sb.top = sbTop(d);
+      sb.state = 'ok';
+    }).catch(function () { if (seq === sbSeq) sb.state = 'error'; });
+  }
+  function sbStart() {
+    if (!sb.on) return;
+    g.tokP = sbFetch('/start').then(function (d) { return d && typeof d.t === 'string' ? d.t : null; }).catch(function () { return null; });
+  }
+  function sbSubmit() {
+    if (!sb.on) return;
+    const seq = ++sbSeq, score = g.score, tp = g.tokP || Promise.resolve(null);
+    sb.state = 'loading';
+    sb.rank = -1;
+    tp.then(function (tok) {
+      if (tok && score > 0) return sbFetch('/submit', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: tok, s: score }) });
+      return sbFetch('/top');
+    }).then(function (d) {
+      if (seq !== sbSeq) return;
+      sb.top = sbTop(d);
+      sb.rank = d && Number.isInteger(d.rank) && d.rank >= 0 && d.rank < sb.top.length ? d.rank : -1;
+      sb.state = 'ok';
+    }).catch(function () { if (seq === sbSeq) sb.state = 'error'; });
+  }
+  function ui() {
+    root.dataset.state = g.state;
+    scoresBtn.textContent = g.board ? 'Back' : 'Scores';
+  }
+
   function reset() {
+    g.board = false; g.tokP = null; sbSeq++; sb.rank = -1; if (sb.state === 'loading') sb.state = 'idle';
     g.state = 'ready'; g.y = FLOOR / 2; g.vy = 0; g.rot = 0; g.pipes = []; g.score = 0; g.dist = 0; g.trail = []; g.shake = 0; g.tier = 0; g.toast = 0; g.flash = 0; g.v = 0;
     if (SKIN.reset) SKIN.reset(g);
+    ui();
   }
   function newPipe() {
     const last = g.pipes.length ? g.pipes[g.pipes.length - 1] : null;
@@ -6226,7 +6325,12 @@ window.__mgSkin = (function () {
       reset();
       return;
     }
-    if (g.state === 'ready') g.state = 'play';
+    if (g.state === 'ready') {
+      if (g.board) { g.board = false; ui(); return; }
+      g.state = 'play';
+      ui();
+      sbStart();
+    }
     g.vy = FLAP;
     if (SKIN.onFlap) SKIN.onFlap(g);
   }
@@ -6235,6 +6339,8 @@ window.__mgSkin = (function () {
     g.overAt = performance.now();
     g.shake = 0.18;
     g.v = 0;
+    ui();
+    sbSubmit();
   }
 
   function step(dt) {
@@ -6336,6 +6442,13 @@ window.__mgSkin = (function () {
     b.addEventListener('click', function () { if (open) closeGame(); else openGame(b); });
   });
   root.querySelector('.mg-close').addEventListener('click', closeGame);
+  scoresBtn.addEventListener('click', function () {
+    if (g.state !== 'ready') return;
+    g.board = !g.board;
+    if (g.board) sbLoad();
+    ui();
+    root.focus({ preventScroll: true });
+  });
 
   canvas.addEventListener('pointerdown', function (e) {
     e.preventDefault();
