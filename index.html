@@ -644,6 +644,8 @@
     margin: 0;
   }
   .log-lines mark { background: var(--accent-dim); color: #fff; border-radius: 2px; }
+  .log-chunk { display: block; }
+  .log-more { position: relative; height: 2500px; margin-top: -2500px; pointer-events: none; }
 
   .day-empty-note, .day-error-note {
     padding: 6px 20px 14px 20px;
@@ -3270,37 +3272,112 @@
     return filtered;
   }
 
+  const PROG_MIN = 400;
+  const PROG_FIRST = 150;
+  const PROG_STEP = 1000;
+
+  const matchCache = new WeakMap();
+
+  function matchIndexes(lines, q) {
+    const hit = matchCache.get(lines);
+    if (hit && hit.q === q) return hit.idx;
+    const src = hit && hit.q && q.includes(hit.q) ? hit.idx : null;
+    const idx = [];
+    if (src) {
+      for (let k = 0; k < src.length; k++) {
+        if (lines[src[k]].toLowerCase().includes(q)) idx.push(src[k]);
+      }
+    } else {
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].toLowerCase().includes(q)) idx.push(i);
+      }
+    }
+    matchCache.set(lines, { q, idx });
+    return idx;
+  }
+
+  function highlightLine(l, re) {
+    let out = '';
+    let last = 0;
+    let m;
+    re.lastIndex = 0;
+    while ((m = re.exec(l)) !== null) {
+      out += escapeHtml(l.slice(last, m.index)) + '<mark>' + escapeHtml(m[0]) + '</mark>';
+      last = m.index + m[0].length;
+    }
+    return out + escapeHtml(l.slice(last));
+  }
+
+  function fillPre(pre, container, src, toHtml) {
+    const total = src.length;
+    if (total <= PROG_MIN || typeof IntersectionObserver === 'undefined') {
+      if (toHtml) pre.innerHTML = src.map(toHtml).join('\n');
+      else pre.textContent = src.join('\n');
+      container.appendChild(pre);
+      return;
+    }
+    const piece = (from, to) => {
+      const part = src.slice(from, to);
+      const tail = to >= total ? '' : '\n';
+      const span = document.createElement('span');
+      span.className = 'log-chunk';
+      if (toHtml) span.innerHTML = part.map(toHtml).join('\n') + tail;
+      else span.textContent = part.join('\n') + tail;
+      pre.appendChild(span);
+    };
+    let pos = PROG_FIRST;
+    piece(0, pos);
+    container.appendChild(pre);
+    const sentinel = document.createElement('div');
+    sentinel.className = 'log-more';
+    sentinel.setAttribute('aria-hidden', 'true');
+    container.appendChild(sentinel);
+    let raf = 0;
+    let attached = false;
+    const io = new IntersectionObserver((entries) => {
+      if (!sentinel.isConnected) {
+        if (attached) io.disconnect();
+        return;
+      }
+      attached = true;
+      if (entries[entries.length - 1].isIntersecting && !raf) raf = requestAnimationFrame(step);
+    });
+    function step() {
+      raf = 0;
+      if (!sentinel.isConnected) return;
+      const to = Math.min(pos + PROG_STEP, total);
+      piece(pos, to);
+      pos = to;
+      if (pos >= total) {
+        io.disconnect();
+        sentinel.remove();
+        return;
+      }
+      io.unobserve(sentinel);
+      io.observe(sentinel);
+    }
+    io.observe(sentinel);
+  }
+
   function renderDayBody(container, lines, filterQuery) {
     const pre = document.createElement('pre');
     pre.className = 'log-lines';
-    let linesToRender = lines;
-    if (reverseOrder) {
-      linesToRender = lines.slice().reverse();
-    }
     if (!filterQuery) {
-      pre.textContent = linesToRender.join('\n');
-      container.appendChild(pre);
-      return linesToRender.length;
+      fillPre(pre, container, reverseOrder ? lines.slice().reverse() : lines, null);
+      return lines.length;
     }
     const q = filterQuery.toLowerCase();
-    const matched = linesToRender.filter(l => l.toLowerCase().includes(q));
-    if (matched.length) {
+    const idx = matchIndexes(lines, q);
+    if (idx.length) {
       const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp(escQ, 'ig');
-      pre.innerHTML = matched.map(l => {
-        let out = '';
-        let last = 0;
-        let m;
-        re.lastIndex = 0;
-        while ((m = re.exec(l)) !== null) {
-          out += escapeHtml(l.slice(last, m.index)) + '<mark>' + escapeHtml(m[0]) + '</mark>';
-          last = m.index + m[0].length;
-        }
-        return out + escapeHtml(l.slice(last));
-      }).join('\n');
+      const matched = new Array(idx.length);
+      for (let k = 0; k < idx.length; k++) matched[k] = lines[idx[reverseOrder ? idx.length - 1 - k : k]];
+      fillPre(pre, container, matched, (l) => highlightLine(l, re));
+    } else {
+      container.appendChild(pre);
     }
-    container.appendChild(pre);
-    return matched.length;
+    return idx.length;
   }
 
   function buildSkeletonBlock(item, collapsedMode) {
@@ -3579,7 +3656,7 @@
         indicesToRender = dateList.map((_, i) => i).filter(i => {
           const r = dayResults[i];
           if (!r || r.status !== 'ok') return false;
-          return r.lines.some(line => line.toLowerCase().includes(queryLower));
+          return matchIndexes(r.lines, queryLower).length > 0;
         });
         if (indicesToRender.length === 0) {
           main.innerHTML = `<div class="empty-state">No logs match your filter.</div>`;
@@ -3707,12 +3784,7 @@
         const r = results[i];
         if (r && r.status === 'ok' && r.lines && r.lines.length) {
           loadedDays++;
-          const lines = r.lines;
-          for (let j = 0; j < lines.length; j++) {
-            if (lines[j].toLowerCase().includes(queryLower)) {
-              matchCount++;
-            }
-          }
+          matchCount += matchIndexes(r.lines, queryLower).length;
         }
       }
 
@@ -3743,11 +3815,7 @@
       matchCount = 0;
       const q = query.toLowerCase();
       for (const r of dayResults) {
-        if (r && r.status === 'ok' && r.lines) {
-          for (const line of r.lines) {
-            if (line.toLowerCase().includes(q)) matchCount++;
-          }
-        }
+        if (r && r.status === 'ok' && r.lines) matchCount += matchIndexes(r.lines, q).length;
       }
     }
     setFooterDone(`${currentChannel}: ${plural(loadedDays, 'day')} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true);
