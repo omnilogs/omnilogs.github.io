@@ -8,7 +8,7 @@
  
 </div>
  
-OmniLogs brings multiple third-party Twitch log instances together in a single place, so you can read chat history without hopping between sites.
+OmniLogs unifies multiple third-party Twitch log instances together in a single place, so you can search chat logs without hopping between sites.
  
 ## Highlights
  
