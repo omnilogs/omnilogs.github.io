@@ -686,6 +686,70 @@
   .src-link:hover, .src-link:focus-visible { color: #d4b5ff; }
   .src-link[hidden] { display: none; }
   .src-short { display: none; }
+  .cache-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0 6px;
+    margin: -1px 0;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cache-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .cache-btn:hover, .cache-btn:focus-visible, .cache-btn[aria-expanded="true"] { color: var(--text); border-color: var(--border); background: var(--panel-2); }
+  .cache-btn[hidden] { display: none; }
+  #cacheBtnM { display: none; }
+  #cacheBtnD { order: -1; margin-right: 6px; }
+  .cache-pop {
+    position: absolute;
+    z-index: 8;
+    bottom: calc(100% + 8px);
+    width: 270px;
+    max-width: calc(100vw - 24px);
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    padding: 12px 13px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .cache-pop[hidden] { display: none; }
+  .cache-pop h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #d4b5ff; display: flex; justify-content: space-between; align-items: center; }
+  .cache-pop h4 span { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .cache-bar { height: 6px; border-radius: 99px; background: var(--panel); overflow: hidden; border: 1px solid var(--border); }
+  .cache-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-dim), var(--accent)); }
+  .cache-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin: 6px 0 10px; }
+  .cache-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; padding: 3px 0; }
+  .cache-row b { color: var(--text); font-weight: 500; }
+  .cache-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .cache-act {
+    flex: 1;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .cache-act:hover:not(:disabled), .cache-act:focus-visible { border-color: var(--accent-dim); }
+  .cache-act:disabled { opacity: 0.45; cursor: default; }
+  .cache-act.danger { color: #ff8f8f; border-color: #4a2530; }
+  .cache-hint { margin-top: 8px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+  .cache-note { margin-top: 8px; font-size: 11px; line-height: 1.4; color: #ffb4b4; }
+  .cache-note[hidden] { display: none; }
+  @media (max-width: 380px) { #cacheBtnM .cache-size { display: none; } }
   .src-pop {
     position: absolute;
     z-index: 8;
@@ -1179,6 +1243,9 @@
     .src-full { display: none; }
     .src-short { display: inline; }
     .src-pop { left: auto; right: 12px; width: 250px; }
+    .cache-pop { width: 250px; }
+    #cacheBtnM { display: inline-flex; flex: none; }
+    #cacheBtnD { display: inline-flex; vertical-align: middle; order: 0; margin: 0 0 0 4px; }
     .app:has(#bgToggle) #summaryWrap { display: none; }
     .app:not(:has(#bgToggle)) .footer-disclaimer { display: none; }
     .footer-disclaimer { display: block; line-height: 1.7; }
@@ -1429,12 +1496,24 @@
     <span id="summaryWrap">
       <span class="pulse-live" id="summaryPulse" style="display:none;"></span>
       <span id="summaryText">No logs loaded yet.</span>
+      <button type="button" class="cache-btn" id="cacheBtnM" title="Saved logs" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="cache-size">0 KB</span></button>
       <button type="button" class="src-link" id="srcBtn" title="Where the logs came from" aria-haspopup="true" aria-expanded="false" hidden>Sources: <span class="src-full"></span><span class="src-short"></span></button>
     </span>
     <span class="footer-disclaimer">
       Not affiliated with Twitch or its creators. <span class="dot">•</span> <span id="current-year">2026</span> OmniLogs by UmbraGG <span class="dot">•</span>
       <a class="footer-github" href="https://github.com/omnilogs/omnilogs.github.io" target="_blank" rel="noopener noreferrer" title="Check it out on GitHub" aria-label="Check it out on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button type="button" class="cache-btn" id="cacheBtnD" title="Saved logs" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="cache-size">0 KB</span></button>
     </span>
+    <div class="cache-pop" id="cachePop" hidden>
+      <h4>Saved logs <span>kept 7 days</span></h4>
+      <div class="cache-bar"><i id="cacheFill"></i></div>
+      <div class="cache-meta"><span id="cacheUsed">0 KB used</span><span id="cacheLimit"></span></div>
+      <div class="cache-row">Entries <b id="cacheEntries">0</b></div>
+      <div class="cache-row">Channels <b id="cacheChannels">0</b></div>
+      <div class="cache-btns"><button type="button" class="cache-act" id="cacheReload" title="Delete the saved logs of the current channel and load them again from the instances" aria-label="Reload fresh: delete the saved logs of the current channel and load them again from the instances">Reload fresh</button><button type="button" class="cache-act danger" id="cacheClear" title="Delete all saved logs from this browser" aria-label="Clear all: delete all saved logs from this browser">Clear all</button></div>
+      <div class="cache-hint">Reload fresh re-downloads the current channel from the instances.</div>
+      <div class="cache-note" id="cacheNote" hidden></div>
+    </div>
     <div class="src-pop" id="srcPop" hidden><h4>Sources for this search</h4><div class="src-list"></div><div class="src-sep"></div><p class="src-note"></p></div>
   </footer>
 </div>
@@ -2344,7 +2423,7 @@
       if (abortSignal.aborted) controller.abort();
       else abortSignal.addEventListener('abort', () => controller.abort(), { once: true });
     }
-    return fetch(url, Object.assign({ signal: controller.signal }, init)).finally(() => clearTimeout(timeoutId));
+    return fetch(url, Object.assign({ signal: controller.signal }, init)).then(res => { noteServerDate(res); return res; }).finally(() => clearTimeout(timeoutId));
   }
   function hasLoadedLogs() {
     for (let i = 0; i < dayResults.length; i++) {
@@ -3065,6 +3144,376 @@
     }
   });
 
+function createLogStore(env) {
+  const DAY_MS = 86400000;
+  const TTL_MS = 7 * DAY_MS;
+  const MB = 1048576;
+  const MIN_BUDGET = env.minBudget || 150 * MB;
+  const MAX_BUDGET = env.maxBudget || 1024 * MB;
+  const CHANNEL_SHARE = 0.4;
+  const ITEM_SHARE = 0.25;
+  const nowFn = env.now || (() => Date.now());
+  const idbFactory = env.idb === undefined ? (typeof indexedDB !== 'undefined' ? indexedDB : null) : env.idb;
+  const meta = new Map();
+  const listeners = new Set();
+  let db = null;
+  let usable = false;
+  let total = 0;
+  let budget = MIN_BUDGET;
+  let initPromise = null;
+  let writeChain = Promise.resolve();
+  let lastError = null;
+
+  function fail(op, e) {
+    lastError = { op, name: (e && e.name) || 'Error' };
+    notify();
+  }
+
+  function notify() {
+    listeners.forEach(fn => { try { fn(); } catch (_) {} });
+  }
+
+  function reqPromise(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function txDone(tx) {
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('aborted'));
+    });
+  }
+
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      let req;
+      try { req = idbFactory.open('omnilogs-cache', 1); } catch (e) { reject(e); return; }
+      const timer = setTimeout(() => reject(new Error('open timeout')), 3000);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+        if (!d.objectStoreNames.contains('data')) d.createObjectStore('data');
+      };
+      req.onsuccess = () => { clearTimeout(timer); resolve(req.result); };
+      req.onerror = () => { clearTimeout(timer); reject(req.error); };
+      req.onblocked = () => { clearTimeout(timer); reject(new Error('blocked')); };
+    });
+  }
+
+  async function compress(text) {
+    if (typeof CompressionStream === 'undefined') return { z: false, b: text, size: text.length };
+    try {
+      const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+      const buf = await new Response(stream).arrayBuffer();
+      return { z: true, b: buf, size: buf.byteLength };
+    } catch (_) {
+      return { z: false, b: text, size: text.length };
+    }
+  }
+
+  async function decompress(rec) {
+    if (!rec.z) return rec.b;
+    const stream = new Blob([rec.b]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+
+  async function refreshBudget() {
+    let quota = 0;
+    try {
+      if (env.estimate) {
+        const e = await env.estimate();
+        quota = e && e.quota ? e.quota : 0;
+      }
+    } catch (_) {}
+    budget = quota ? Math.min(MAX_BUDGET, Math.max(MIN_BUDGET, Math.floor(quota * 0.2))) : MIN_BUDGET;
+    return budget;
+  }
+
+  function isExpired(m) {
+    const t = nowFn();
+    return m.saved + TTL_MS <= t || m.saved > t + DAY_MS;
+  }
+
+  async function dropKeys(keys) {
+    if (!keys.length) return true;
+    keys.forEach(k => {
+      const m = meta.get(k);
+      if (m) { total -= m.size; meta.delete(k); }
+    });
+    try {
+      const tx = db.transaction(['meta', 'data'], 'readwrite');
+      keys.forEach(k => { tx.objectStore('meta').delete(k); tx.objectStore('data').delete(k); });
+      await txDone(tx);
+      return true;
+    } catch (e) {
+      fail('delete', e);
+      return false;
+    }
+  }
+
+  function pickVictim() {
+    const per = new Map();
+    meta.forEach(m => per.set(m.ch, (per.get(m.ch) || 0) + m.size));
+    let pool = null;
+    if (per.size >= 2) {
+      let worst = null;
+      per.forEach((sz, ch) => {
+        if (sz > budget * CHANNEL_SHARE && (!worst || sz > per.get(worst))) worst = ch;
+      });
+      if (worst !== null) {
+        pool = [];
+        meta.forEach(m => { if (m.ch === worst) pool.push(m); });
+      }
+    }
+    const t = nowFn();
+    if (pool) {
+      let v = pool[0];
+      for (const m of pool) if (m.last < v.last) v = m;
+      return v;
+    }
+    let best = null;
+    let bestScore = -1;
+    meta.forEach(m => {
+      const score = m.size * (t - m.last + 3600000);
+      if (score > bestScore) { bestScore = score; best = m; }
+    });
+    return best;
+  }
+
+  async function enforce(limit, protectKey) {
+    let guard = 0;
+    while (total > limit && meta.size > 0 && guard++ < 100000) {
+      const v = pickVictim();
+      if (!v) break;
+      if (v.key === protectKey && meta.size === 1) break;
+      await dropKeys([v.key]);
+    }
+  }
+
+  async function init() {
+    if (!idbFactory) return false;
+    try {
+      db = await openDb();
+      if (!db.objectStoreNames.contains('meta') || !db.objectStoreNames.contains('data')) {
+        if (!(await resetDatabase())) return false;
+      }
+      db.onversionchange = () => { try { db.close(); } catch (_) {} usable = false; };
+      const tx = db.transaction('meta', 'readonly');
+      const all = await reqPromise(tx.objectStore('meta').getAll());
+      all.forEach(m => { meta.set(m.key, m); total += m.size; });
+      usable = true;
+      try {
+        const ptx = db.transaction('meta', 'readwrite');
+        ptx.objectStore('meta').put({ key: '__probe', ch: '', host: '', saved: 0, last: 0, size: 0, n: 0 });
+        ptx.objectStore('meta').delete('__probe');
+        await txDone(ptx);
+      } catch (e) {
+        fail('write', e);
+      }
+      const stale = [];
+      meta.forEach(m => { if (isExpired(m)) stale.push(m.key); });
+      await dropKeys(stale);
+      await refreshBudget();
+      await enforce(budget);
+      notify();
+      return true;
+    } catch (_) {
+      usable = false;
+      return false;
+    }
+  }
+
+  function ready() {
+    if (!initPromise) initPromise = init();
+    return initPromise;
+  }
+
+  async function get(key) {
+    await ready();
+    if (!usable) return null;
+    const m = meta.get(key);
+    if (!m) return null;
+    if (isExpired(m)) { await dropKeys([key]); notify(); return null; }
+    try {
+      const tx = db.transaction('data', 'readonly');
+      const rec = await reqPromise(tx.objectStore('data').get(key));
+      if (!rec) { await dropKeys([key]); return null; }
+      const text = await decompress(rec);
+      m.last = nowFn();
+      try {
+        const wtx = db.transaction('meta', 'readwrite');
+        wtx.objectStore('meta').put(m);
+      } catch (_) {}
+      return { lines: text.split('\n'), host: m.host, saved: m.saved };
+    } catch (_) {
+      await dropKeys([key]);
+      return null;
+    }
+  }
+
+  function has(key) {
+    const m = meta.get(key);
+    return !!m && !isExpired(m);
+  }
+
+  async function writeEntry(key, ch, host, packed, n) {
+    const t = nowFn();
+    const m = { key, ch, host, saved: t, last: t, size: packed.size, n };
+    const tx = db.transaction(['meta', 'data'], 'readwrite');
+    tx.objectStore('data').put({ z: packed.z, b: packed.b }, key);
+    tx.objectStore('meta').put(m);
+    await txDone(tx);
+    const old = meta.get(key);
+    if (old) total -= old.size;
+    meta.set(key, m);
+    total += m.size;
+  }
+
+  function set(key, ch, host, lines) {
+    const job = writeChain.then(async () => {
+      await ready();
+      if (!usable || !lines || !lines.length) return false;
+      await refreshBudget();
+      const packed = await compress(lines.join('\n'));
+      if (packed.size > budget * ITEM_SHARE) return false;
+      try {
+        await writeEntry(key, ch, host, packed, lines.length);
+      } catch (e) {
+        const quota = e && (e.name === 'QuotaExceededError' || (e.code === 22));
+        const missing = e && e.name === 'NotFoundError';
+        if (!quota && !missing) { fail('write', e); return false; }
+        if (missing) {
+          if (!(await resetDatabase())) { fail('write', e); return false; }
+        } else {
+          await enforce(Math.max(0, total - Math.max(packed.size * 2, Math.floor(budget * 0.2))));
+        }
+        try { await writeEntry(key, ch, host, packed, lines.length); } catch (e2) { fail('write', e2); return false; }
+      }
+      await enforce(budget, key);
+      lastError = null;
+      notify();
+      return true;
+    }).catch(() => false);
+    writeChain = job;
+    return job;
+  }
+
+  async function resetDatabase() {
+    try { db.close(); } catch (_) {}
+    usable = false;
+    await new Promise(resolve => {
+      let req;
+      try { req = idbFactory.deleteDatabase('omnilogs-cache'); } catch (_) { resolve(); return; }
+      const timer = setTimeout(resolve, 3000);
+      req.onsuccess = req.onerror = req.onblocked = () => { clearTimeout(timer); resolve(); };
+    });
+    meta.clear();
+    total = 0;
+    try {
+      db = await openDb();
+      db.onversionchange = () => { try { db.close(); } catch (_) {} usable = false; };
+      usable = true;
+      const left = await reqPromise(db.transaction('meta', 'readonly').objectStore('meta').getAll());
+      left.forEach(m => { meta.set(m.key, m); total += m.size; });
+      if (left.length) { fail('reset', { name: 'DeleteFailed' }); return false; }
+      return true;
+    } catch (e) {
+      fail('reset', e);
+      return false;
+    }
+  }
+
+  async function clearAll() {
+    await ready();
+    if (!usable) return;
+    const dropped = await dropKeys([...meta.keys()]);
+    let left = -1;
+    try { left = await reqPromise(db.transaction('meta', 'readonly').objectStore('meta').count()); } catch (_) {}
+    if (!dropped || left !== 0) {
+      if (await resetDatabase()) lastError = null;
+    } else {
+      lastError = null;
+    }
+    notify();
+  }
+
+  async function clearChannel(ch) {
+    await ready();
+    if (!usable) return;
+    const keys = [];
+    meta.forEach(m => { if (m.ch === ch) keys.push(m.key); });
+    await dropKeys(keys);
+    notify();
+  }
+
+  function stats() {
+    const chans = new Set();
+    meta.forEach(m => chans.add(m.ch));
+    return { usable, total, budget, days: meta.size, channels: chans.size, error: lastError ? lastError.op + ':' + lastError.name : '' };
+  }
+
+  function onChange(fn) { listeners.add(fn); }
+
+  return { ready, get, has, set, clearAll, clearChannel, stats, onChange, refreshBudget, _meta: meta };
+}
+
+  const logStore = createLogStore({ estimate: () => (navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)) });
+
+  let clockSkew = 0;
+  const GRACE_MS = 3 * 3600000;
+  function serverNow() { return Date.now() + clockSkew; }
+  function noteServerDate(res) {
+    try {
+      const h = res.headers.get('date');
+      if (!h) return;
+      const skew = Date.parse(h) - Date.now();
+      if (isFinite(skew) && skew > -2 * 86400000) clockSkew = Math.min(0, skew);
+    } catch (_) {}
+  }
+  function dayFinished(year, month, day) { return Date.UTC(year, month - 1, day + 1) + GRACE_MS <= serverNow(); }
+  function monthFinished(year, month) { return Date.UTC(year, month, 1) + GRACE_MS <= serverNow(); }
+  function cacheChannelKey(pathType, param) { return (pathType === 'channelid' ? 'id:' : 'ch:') + String(param).toLowerCase(); }
+  function hostLabel(host) {
+    const inst = INSTANCES.find(i => i.host === host);
+    return inst ? inst.label : host;
+  }
+
+  const COOL_KEY = 'omnilogs-cool';
+  const coolUntil = new Map();
+  const pressure = new Map();
+  try {
+    const stored = JSON.parse(localStorage.getItem(COOL_KEY) || '{}');
+    const nowMs = Date.now();
+    Object.keys(stored).forEach(h => { if (stored[h] > nowMs) coolUntil.set(h, stored[h]); });
+  } catch (_) {}
+  function saveCool() {
+    try {
+      const o = {};
+      coolUntil.forEach((v, h) => { o[h] = v; });
+      localStorage.setItem(COOL_KEY, JSON.stringify(o));
+    } catch (_) {}
+  }
+  function isCooling(host) {
+    const until = coolUntil.get(host);
+    if (!until) return false;
+    if (until <= Date.now()) { coolUntil.delete(host); saveCool(); return false; }
+    return true;
+  }
+  function notePressure(host, status) {
+    if (status !== 429) return;
+    const n = (pressure.get(host) || 0) + 1;
+    pressure.set(host, n);
+    if (n >= 3) {
+      coolUntil.set(host, Date.now() + 10 * 60000);
+      pressure.set(host, 0);
+      saveCool();
+    }
+  }
+
   let logCache = new Map();
 
   function filterLinesByDay(lines, targetYear, targetMonth, targetDay) {
@@ -3095,17 +3544,7 @@
       if (logCache.has(monthKey)) {
         monthResult = logCache.get(monthKey);
       } else {
-        const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${userPathType}/${encodeURIComponent(userParam)}/${year}/${month}`;
-        const res = await fetchWithTimeout(url, 25000, abortSignal);
-        if (res.status === 404) {
-          monthResult = { status: 'empty', raw: '', lines: [] };
-        } else if (!res.ok) {
-          monthResult = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
-        } else {
-          const text = await res.text();
-          const lines = text.split('\n').filter(l => l.trim().length > 0);
-          monthResult = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
-        }
+        monthResult = await fetchUserMonthResult(host, channelPathType, channelParam, userPathType, userParam, year, month, abortSignal);
         if (monthResult.status !== 'error') logCache.set(monthKey, monthResult);
       }
 
@@ -3116,10 +3555,23 @@
         result = filteredLines.length
           ? { status: 'ok', raw: '', lines: filteredLines }
           : { status: 'empty', raw: '', lines: [] };
+        if (result.status === 'ok' && monthResult._cached) { result._cached = true; result._host = monthResult._host; }
       }
     } else {
+      const saveable = dayFinished(year, month, day);
+      const pkey = `d|${channelPathType}|${channelParam}|${year}-${month}-${day}`;
+      if (saveable) {
+        const hit = await logStore.get(pkey);
+        if (hit) {
+          result = { status: 'ok', raw: '', lines: hit.lines, _cached: true, _host: hit.host };
+          logCache.set(key, result);
+          return result;
+        }
+      }
       const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${year}/${month}/${day}`;
       const res = await fetchWithTimeout(url, 25000, abortSignal);
+      noteServerDate(res);
+      notePressure(host, res.status);
       if (res.status === 404) {
         result = { status: 'empty', raw: '', lines: [] };
       } else if (!res.ok) {
@@ -3129,9 +3581,10 @@
         const lines = text.split('\n').filter(l => l.trim().length > 0);
         result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
       }
+      if (result.status === 'ok' && saveable && dayFinished(year, month, day)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, result.lines);
     }
 
-    if (result.status !== 'error') logCache.set(key, result);
+    if (result.status === 'ok' || (username && result.status === 'empty')) logCache.set(key, result);
     return result;
   }
 
@@ -3147,8 +3600,22 @@
     const key = `${host}|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
     if (logCache.has(key)) return logCache.get(key);
 
+    const result = await fetchUserMonthResult(host, channelPathType, channelParam, userPathType, userParam, year, month, abortSignal);
+    if (result.status !== 'error') logCache.set(key, result);
+    return result;
+  }
+
+  async function fetchUserMonthResult(host, channelPathType, channelParam, userPathType, userParam, year, month, abortSignal) {
+    const saveable = monthFinished(year, month);
+    const pkey = `u|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
+    if (saveable) {
+      const hit = await logStore.get(pkey);
+      if (hit) return { status: 'ok', raw: '', lines: hit.lines, _cached: true, _host: hit.host };
+    }
     const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${userPathType}/${encodeURIComponent(userParam)}/${year}/${month}`;
     const res = await fetchWithTimeout(url, 25000, abortSignal);
+    noteServerDate(res);
+    notePressure(host, res.status);
     let result;
     if (res.status === 404) {
       result = { status: 'empty', raw: '', lines: [] };
@@ -3159,7 +3626,7 @@
       const lines = text.split('\n').filter(l => l.trim().length > 0);
       result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
     }
-    if (result.status !== 'error') logCache.set(key, result);
+    if (result.status === 'ok' && saveable && monthFinished(year, month)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, result.lines);
     return result;
   }
 
@@ -3945,6 +4412,11 @@
         .filter(idx => idx !== -1);
     }
 
+    if (!manual && availableInstances.length > 1) {
+      const calm = availableInstances.filter(idx => !isCooling(INSTANCES[idx].host));
+      if (calm.length) availableInstances = calm;
+    }
+
     if (availableInstances.length === 0) {
       statusBar.classList.remove('visible');
       loadBtn.disabled = false;
@@ -4148,7 +4620,14 @@
         return fetchDay(itemHost, urlChannel, item.year, item.month, item.day, null, signal);
       };
 
+      const listedOn = (listHost, item) => {
+        if (userMode || !item.day) return false;
+        const rec = availCache.get(availKey(listHost, normalizedChannelInput(), ''));
+        return !!(rec && rec.state === 'ok' && rec.hasDays && rec.days.has(item.year * 10000 + item.month * 100 + item.day));
+      };
+
       const isTransientStatus = message => {
+        if (message === 'empty-listed') return true;
         const m = /^HTTP (\d+)$/.exec(message || '');
         if (!m) return false;
         const code = Number(m[1]);
@@ -4160,11 +4639,11 @@
       const fallbackOrder = manual ? [] : orderedInstances.slice(orderedInstances.indexOf(instanceIdx) + 1);
       const BREAKER_ATTEMPTS = 16;
 
-      const runPass = async (passHost, passLabel, queue, doneBase, okBase, isFill, maxRounds, deferThrown) => {
+      const runPass = async (passHost, passLabel, queue, doneBase, okBase, isFill, maxRounds, deferThrown, conc = CONCURRENCY) => {
         const position = new Map(queue.map((idx, p) => [idx, p]));
         const lastError = new Map();
         const thrownBy = new Map();
-        const breakerAt = isFill ? CONCURRENCY : (manual ? Infinity : BREAKER_ATTEMPTS);
+        const breakerAt = isFill ? conc : (manual ? Infinity : BREAKER_ATTEMPTS);
         let completed = 0;
         let okSoFar = 0;
         let attempts = 0;
@@ -4173,12 +4652,15 @@
         let fatal = null;
 
         const settle = (idx, result) => {
+          if (result && result.message === 'empty-listed') {
+            result = { status: 'empty', raw: '', lines: [] };
+          }
           const err = thrownBy.get(idx);
           if (err) {
             if (!fatal) fatal = err;
             if (!isFill && !fatalNetworkError) fatalNetworkError = err;
           }
-          if (result && result.status === 'ok') result._src = passLabel;
+          if (result && result.status === 'ok') result._src = result._cached ? hostLabel(result._host) : passLabel;
           dayResults[idx] = result;
           if (result.status === 'ok') okSoFar++;
           try {
@@ -4201,6 +4683,7 @@
 
           async function worker() {
             while (nextIdx < items.length && !cancelRequested && !stopped) {
+              if (!manual && isCooling(passHost)) { stopped = true; break; }
               const idx = items[nextIdx++];
               let result;
               let thrown = null;
@@ -4213,6 +4696,7 @@
               }
               if (myLoadToken !== loadToken) return;
               if (cancelRequested) return;
+              if (!thrown && result.status === 'empty' && listedOn(passHost, list[idx])) result = { status: 'error', raw: '', lines: [], message: 'empty-listed' };
               attempts++;
               if (thrown) thrownBy.set(idx, thrown);
               else thrownBy.delete(idx);
@@ -4232,7 +4716,7 @@
             }
           }
 
-          await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+          await Promise.all(Array.from({ length: Math.min(conc, items.length) }, worker));
           return held;
         };
 
@@ -4335,6 +4819,45 @@
         }
       }
 
+      if (okDays > 0 && !cancelRequested) {
+        const needsMore = () => queueOrder.filter(i => dayResults[i].status === 'error');
+        const canServeHost = (idx2, item) => {
+          const rec = availCache.get(availKey(searchInstances[idx2].host, normalizedChannelInput(), userMode ? normalizedUserInput() : ''));
+          if (!rec) return true;
+          if (rec.state !== 'ok') return false;
+          if (item.day && rec.hasDays) return rec.days.has(item.year * 10000 + item.month * 100 + item.day);
+          return rec.months.has(item.year * 100 + item.month);
+        };
+        const cycle = manual
+          ? [instanceIdx]
+          : orderedInstances.filter(i => i !== instanceIdx).concat([instanceIdx]);
+        for (let round = 0; round < 3; round++) {
+          if (myLoadToken !== loadToken) return;
+          if (cancelRequested) break;
+          const need = needsMore();
+          if (!need.length) break;
+          let pickedIdx = null;
+          for (let k = 0; k < cycle.length; k++) {
+            const cand = cycle[(round + k) % cycle.length];
+            if (!isCooling(searchInstances[cand].host) && need.some(i => canServeHost(cand, list[i]))) { pickedIdx = cand; break; }
+          }
+          if (pickedIdx === null) break;
+          const pending = need.filter(i => canServeHost(pickedIdx, list[i]));
+          const pickedInst = searchInstances[pickedIdx];
+          autoSwitchNote.textContent = `Finishing up, ${plural(pending.length, 'day')} left...`;
+          autoSwitchNote.style.display = 'block';
+          const wait = 900 * (round + 1) + Math.floor(Math.random() * 500);
+          await new Promise(resolve => setTimeout(resolve, wait));
+          if (myLoadToken !== loadToken) return;
+          if (cancelRequested) break;
+          const finishPass = await runPass(pickedInst.host, pickedInst.label, pending, total - pending.length, okDays, true, 1, false, 2);
+          if (myLoadToken !== loadToken) return;
+          if (finishPass.ok > 0 && !usedLabels.includes(pickedInst.label)) usedLabels.push(pickedInst.label);
+          okDays = dayResults.filter(r => r.status === 'ok').length;
+          failedDays = dayResults.filter(r => r.status === 'error').length;
+        }
+      }
+
       const totalLines = dayResults.reduce((sum, r) => r.status === 'ok' ? sum + r.lines.length : sum, 0);
 
       if (okDays > 0) {
@@ -4344,11 +4867,13 @@
         {
           const srcCounts = new Map();
           dayResults.forEach(r => { if (r && r.status === 'ok') { const k = r._src || instance.label; srcCounts.set(k, (srcCounts.get(k) || 0) + 1); } });
-          let srcRows = usedLabels.map(l => ({ label: l, n: srcCounts.get(l) || 0 })).filter(r => r.n > 0);
+          const allLabels = usedLabels.slice();
+          srcCounts.forEach((n, l) => { if (!allLabels.includes(l)) allLabels.push(l); });
+          let srcRows = allLabels.map(l => ({ label: l, n: srcCounts.get(l) || 0 })).filter(r => r.n > 0);
           if (!srcRows.length) srcRows = usedLabels.map(l => ({ label: l, n: 0 }));
-          sourcesInfo = { rows: srcRows, unit: list.some(d => d && d.day) ? 'day' : 'month' };
+          sourcesInfo = { rows: srcRows, unit: list.some(d => d && d.day) ? 'day' : 'month', saved: dayResults.filter(r => r && r.status === 'ok' && r._cached).length };
         }
-        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${failedDays} failed to load, press LOAD to retry.` : ''}${finalInProgressNote}`, true);
+        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`, true);
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
         setInstanceState(instanceIdx, 'available');
@@ -4524,7 +5049,8 @@
       row.appendChild(meta);
       list.appendChild(row);
     });
-    srcPop.querySelector('.src-note').textContent = INSTANCES.length ? `Picked automatically from ${plural(INSTANCES.length, 'instance')}.` : 'Picked automatically.';
+    const picked = INSTANCES.length ? `Picked automatically from ${plural(INSTANCES.length, 'instance')}.` : 'Picked automatically.';
+    srcPop.querySelector('.src-note').textContent = sourcesInfo.saved ? `${picked} ${plural(sourcesInfo.saved, sourcesInfo.unit)} came from your saved logs.` : picked;
   }
   function syncSources(show) {
     const on = !!(show && sourcesInfo);
@@ -4540,6 +5066,90 @@
     if (!srcPop.hidden && !srcPop.contains(e.target) && !srcBtn.contains(e.target)) closeSources();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSources(); });
+
+
+  const cacheBtns = [document.getElementById('cacheBtnD'), document.getElementById('cacheBtnM')];
+  const cachePop = document.getElementById('cachePop');
+  const cacheReload = document.getElementById('cacheReload');
+  const cacheClear = document.getElementById('cacheClear');
+  function formatBytes(n) {
+    if (n < 1048576) return `${Math.max(0, Math.round(n / 1024))} KB`;
+    const mb = n / 1048576;
+    return mb < 10 ? `${mb.toFixed(1)} MB` : mb < 1024 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1)} GB`;
+  }
+  function visibleCacheBtn() {
+    return cacheBtns.find(b => b.offsetParent !== null) || cacheBtns[0];
+  }
+  function placeCachePop() {
+    const btn = visibleCacheBtn();
+    const foot = cachePop.parentElement.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    cachePop.style.left = 'auto';
+    cachePop.style.right = Math.max(12, foot.right - b.right) + 'px';
+    const p = cachePop.getBoundingClientRect();
+    if (p.left < foot.left + 12) {
+      cachePop.style.right = 'auto';
+      cachePop.style.left = '12px';
+    }
+  }
+  function closeCachePop() {
+    cachePop.hidden = true;
+    cacheBtns.forEach(b => b.setAttribute('aria-expanded', 'false'));
+  }
+  function updateCacheUi() {
+    const st = logStore.stats();
+    cacheBtns.forEach(b => {
+      b.hidden = !st.usable;
+      b.querySelector('.cache-size').textContent = formatBytes(st.total);
+    });
+    if (!st.usable) { closeCachePop(); return; }
+    document.getElementById('cacheUsed').textContent = `${formatBytes(st.total)} used`;
+    document.getElementById('cacheLimit').textContent = `auto limit ${formatBytes(st.budget)}`;
+    document.getElementById('cacheFill').style.width = `${Math.min(100, st.budget ? (st.total / st.budget) * 100 : 0)}%`;
+    document.getElementById('cacheEntries').textContent = String(st.days);
+    document.getElementById('cacheChannels').textContent = String(st.channels);
+    cacheReload.disabled = loading || !hasSearched || !currentChannel;
+    cacheClear.disabled = st.days === 0;
+    const note = document.getElementById('cacheNote');
+    const errText = { write: 'Could not save logs', delete: 'Could not clear saved logs', reset: 'Could not clear saved logs' };
+    note.hidden = !st.error;
+    if (st.error) {
+      const [op, name] = st.error.split(':');
+      note.textContent = `${errText[op] || 'Storage problem'} (${name}). The browser refused the storage operation.`;
+    }
+  }
+  logStore.onChange(updateCacheUi);
+  logStore.ready().then(updateCacheUi);
+  cacheBtns.forEach(btn => btn.addEventListener('click', () => {
+    const open = cachePop.hidden;
+    closeSources();
+    if (open) {
+      updateCacheUi();
+      cachePop.hidden = false;
+      placeCachePop();
+    } else {
+      cachePop.hidden = true;
+    }
+    cacheBtns.forEach(b => b.setAttribute('aria-expanded', String(open)));
+  }));
+  document.addEventListener('click', e => {
+    if (!cachePop.hidden && !cachePop.contains(e.target) && !cacheBtns.some(b => b.contains(e.target))) closeCachePop();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCachePop(); });
+  window.addEventListener('resize', () => { if (!cachePop.hidden) placeCachePop(); });
+  srcBtn.addEventListener('click', () => closeCachePop());
+  cacheClear.addEventListener('click', async () => {
+    cacheClear.disabled = true;
+    await logStore.clearAll();
+    updateCacheUi();
+  });
+  cacheReload.addEventListener('click', async () => {
+    if (cacheReload.disabled) return;
+    closeCachePop();
+    const c = currentChannel;
+    await logStore.clearChannel(cacheChannelKey(isIdInput(c) ? 'channelid' : 'channel', isIdInput(c) ? extractId(c) : c));
+    loadRange();
+  });
 
   function setFooterLoading(completed, total, ok) {
     sourcesInfo = null;
