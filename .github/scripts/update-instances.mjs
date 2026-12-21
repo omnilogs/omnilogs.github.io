@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 const healthUrl = process.env.HEALTH_URL || 'https://logs.zonian.dev/health';
 const probeTemplate = process.env.PROBE_TEMPLATE || 'https://{host}/list?channel=twitch';
-const file = process.env.TARGET_FILE || 'index.html';
+const file = process.env.TARGET_FILE || 'js/config.js';
 const stateFile = process.env.STATE_FILE || '.github/instances-state.json';
 const now = process.env.NOW_MS ? Number(process.env.NOW_MS) : Date.now();
 const retryMs = Number(process.env.RETRY_MS || 5000);
@@ -52,10 +52,10 @@ if (!live.length) {
 }
 
 const src = fs.readFileSync(file, 'utf8');
-const re = /^(\s*const FALLBACK_HOSTS = )\[([^\]\n]*)\];$/m;
+const re = /^(\s*window\.OMNILOGS_FALLBACK_HOSTS = )\[([^\]\n]*)\];$/m;
 const match = src.match(re);
 if (!match) {
-  console.error('FALLBACK_HOSTS line not found');
+  console.error('OMNILOGS_FALLBACK_HOSTS line not found');
   process.exit(1);
 }
 const current = [...match[2].matchAll(/'([^']+)'/g)].map(m => m[1]);

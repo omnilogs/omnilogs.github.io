@@ -1,0 +1,2 @@
+window.OMNILOGS_API = 'https://omnilogs-scores.omnilogs-unlisted231.workers.dev';
+window.OMNILOGS_FALLBACK_HOSTS = ['harambelogs.pl', 'logs.cyex.app', 'logs.fais.al', 'logs.folhinhabot.com', 'logs.ivr.fi', 'logs.jimmyboy.dev', 'logs.lotuslabs.dev', 'logs.magichack.xyz', 'logs.mejkiz.com', 'logs.mrchuw.com.br', 'logs.nadeko.net', 'logs.potat.app', 'logs.spanix.team', 'logs.supa.codes', 'logs.susgee.dev', 'logs.twitchmetrics.xyz', 'vtlogs.moe'];
