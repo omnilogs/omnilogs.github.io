@@ -705,8 +705,11 @@
   .cache-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .cache-btn:hover, .cache-btn:focus-visible, .cache-btn[aria-expanded="true"] { color: var(--text); border-color: var(--border); background: var(--panel-2); }
   .cache-btn[hidden] { display: none; }
-  #cacheBtnM { display: none; }
-  #cacheBtnD { order: -1; margin-right: 6px; }
+  #cacheBtn { margin: -1px 0 -1px -7px; }
+  .cache-btn.err { color: #ff8f8f; }
+  .cache-btn.err:hover, .cache-btn.err:focus-visible, .cache-btn.err[aria-expanded="true"] { color: #ffb4b4; }
+  .sum-btn { display: none; }
+  footer #summaryWrap { margin-right: auto; }
   .cache-pop {
     position: absolute;
     z-index: 8;
@@ -747,9 +750,28 @@
   .cache-act:disabled { opacity: 0.45; cursor: default; }
   .cache-act.danger { color: #ff8f8f; border-color: #4a2530; }
   .cache-hint { margin-top: 8px; font-size: 11px; line-height: 1.4; color: var(--muted); }
-  .cache-note { margin-top: 8px; font-size: 11px; line-height: 1.4; color: #ffb4b4; }
+  .cache-note { margin: 0 0 10px; padding: 8px 9px; border: 1px solid #4a2530; border-radius: 6px; background: rgba(255, 143, 143, 0.07); font-size: 11px; line-height: 1.4; color: #ffb4b4; }
   .cache-note[hidden] { display: none; }
-  @media (max-width: 380px) { #cacheBtnM .cache-size { display: none; } }
+  .sum-pop {
+    position: absolute;
+    z-index: 8;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 8px);
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .sum-pop[hidden] { display: none; }
+  .sum-pop h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #d4b5ff; }
+  .sum-pop .cache-row { gap: 12px; }
+  .sum-pop .cache-row b { text-align: right; overflow-wrap: anywhere; }
+  .sum-pop p { margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
   .src-pop {
     position: absolute;
     z-index: 8;
@@ -789,6 +811,7 @@
     align-items: center;
     gap: 4px;
   }
+  .fd-text { display: flex; align-items: center; gap: 4px; }
   .footer-github {
     display: inline-flex;
     align-items: center;
@@ -1237,20 +1260,27 @@
     .split-date { font-size: 14px; }
     .split-meta { font-size: 11px; }
 
-    footer { padding: 8px 14px; justify-content: center; text-align: center; }
-    #summaryWrap { flex: 1; min-width: 0; justify-content: space-between; gap: 10px; text-align: left; }
+    footer { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "cache sum"; align-items: center; column-gap: 0; padding: 9px 14px 10px; text-align: left; }
+    #cacheBtn { grid-area: cache; justify-self: start; height: 30px; padding: 0 8px; margin: -4px 8px -4px -9px; }
+    footer #summaryWrap { grid-area: sum; flex: 1; min-width: 0; justify-content: space-between; gap: 8px; text-align: left; margin-right: 0; }
     #summaryText { flex: 1; min-width: 0; }
+    #summaryWrap.has-sum #summaryText { display: none; }
+    #summaryWrap.has-sum .sum-btn { display: inline-flex; flex: 0 1 auto; min-width: 0; height: 30px; padding: 0 8px; margin: -4px 0; }
+    .sum-btn span { overflow: hidden; text-overflow: ellipsis; }
+    .sum-btn svg { width: 11px; height: 11px; }
     .src-full { display: none; }
     .src-short { display: inline; }
+    #srcBtn { margin-left: auto; flex: none; }
     .src-pop { left: auto; right: 12px; width: 250px; }
     .cache-pop { width: 250px; }
-    #cacheBtnM { display: inline-flex; flex: none; }
-    #cacheBtnD { display: inline-flex; vertical-align: middle; order: 0; margin: 0 0 0 4px; }
+    .app:has(#bgToggle) footer { grid-template-columns: 1fr minmax(0, auto) 1fr; grid-template-areas: "cache disc gh"; column-gap: 8px; }
     .app:has(#bgToggle) #summaryWrap { display: none; }
     .app:not(:has(#bgToggle)) .footer-disclaimer { display: none; }
-    .footer-disclaimer { display: block; line-height: 1.7; }
-    .footer-disclaimer .dot:first-of-type { display: block; height: 0; overflow: hidden; font-size: 0; }
-    .footer-github { vertical-align: middle; }
+    .footer-disclaimer { display: contents; }
+    .fd-text { grid-area: disc; display: block; text-align: center; font-size: 9.5px; line-height: 1.5; letter-spacing: 0.04em; opacity: 0.75; }
+    .fd-text .dot { display: block; height: 0; overflow: hidden; font-size: 0; }
+    .dot-gh { display: none; }
+    .footer-github { grid-area: gh; justify-self: end; opacity: 0.75; }
 
     .confirm-box { padding: 22px 20px; }
     .confirm-box .btn-group button { flex: 1; padding: 12px 18px; }
@@ -1493,26 +1523,27 @@
   </div>
 
   <footer>
+    <button type="button" class="cache-btn" id="cacheBtn" title="Saved logs" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="cache-size">0 KB</span></button>
     <span id="summaryWrap">
       <span class="pulse-live" id="summaryPulse" style="display:none;"></span>
       <span id="summaryText">No logs loaded yet.</span>
-      <button type="button" class="cache-btn" id="cacheBtnM" title="Saved logs" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="cache-size">0 KB</span></button>
+      <button type="button" class="cache-btn sum-btn" id="sumBtn" title="Details" aria-haspopup="true" aria-expanded="false" hidden><span id="sumShort"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <button type="button" class="src-link" id="srcBtn" title="Where the logs came from" aria-haspopup="true" aria-expanded="false" hidden>Sources: <span class="src-full"></span><span class="src-short"></span></button>
     </span>
     <span class="footer-disclaimer">
-      Not affiliated with Twitch or its creators. <span class="dot">•</span> <span id="current-year">2026</span> OmniLogs by UmbraGG <span class="dot">•</span>
+      <span class="fd-text">Not affiliated with Twitch or its creators. <span class="dot">•</span> <span id="current-year">2026</span> OmniLogs by UmbraGG</span><span class="dot dot-gh">•</span>
       <a class="footer-github" href="https://github.com/omnilogs/omnilogs.github.io" target="_blank" rel="noopener noreferrer" title="Check it out on GitHub" aria-label="Check it out on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-      <button type="button" class="cache-btn" id="cacheBtnD" title="Saved logs" aria-haspopup="true" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="cache-size">0 KB</span></button>
     </span>
+    <div class="sum-pop" id="sumPop" hidden></div>
     <div class="cache-pop" id="cachePop" hidden>
-      <h4>Saved logs <span>kept 7 days</span></h4>
+      <h4>Saved logs <span>kept 30 days</span></h4>
+      <div class="cache-note" id="cacheNote" hidden></div>
       <div class="cache-bar"><i id="cacheFill"></i></div>
       <div class="cache-meta"><span id="cacheUsed">0 KB used</span><span id="cacheLimit"></span></div>
       <div class="cache-row">Entries <b id="cacheEntries">0</b></div>
       <div class="cache-row">Channels <b id="cacheChannels">0</b></div>
       <div class="cache-btns"><button type="button" class="cache-act" id="cacheReload" title="Delete the saved logs of the current channel and load them again from the instances" aria-label="Reload fresh: delete the saved logs of the current channel and load them again from the instances">Reload fresh</button><button type="button" class="cache-act danger" id="cacheClear" title="Delete all saved logs from this browser" aria-label="Clear all: delete all saved logs from this browser">Clear all</button></div>
       <div class="cache-hint">Reload fresh re-downloads the current channel from the instances.</div>
-      <div class="cache-note" id="cacheNote" hidden></div>
     </div>
     <div class="src-pop" id="srcPop" hidden><h4>Sources for this search</h4><div class="src-list"></div><div class="src-sep"></div><p class="src-note"></p></div>
   </footer>
@@ -3146,11 +3177,12 @@
 
 function createLogStore(env) {
   const DAY_MS = 86400000;
-  const TTL_MS = 7 * DAY_MS;
+  const TTL_MS = 30 * DAY_MS;
+  const HALF_LIFE_MS = 7 * DAY_MS;
   const MB = 1048576;
   const MIN_BUDGET = env.minBudget || 150 * MB;
   const MAX_BUDGET = env.maxBudget || 1024 * MB;
-  const CHANNEL_SHARE = 0.4;
+  const CHANNEL_SHARE = 0.6;
   const ITEM_SHARE = 0.25;
   const nowFn = env.now || (() => Date.now());
   const idbFactory = env.idb === undefined ? (typeof indexedDB !== 'undefined' ? indexedDB : null) : env.idb;
@@ -3255,41 +3287,61 @@ function createLogStore(env) {
     }
   }
 
-  function pickVictim() {
+  function channelStats() {
     const per = new Map();
-    meta.forEach(m => per.set(m.ch, (per.get(m.ch) || 0) + m.size));
-    let pool = null;
+    meta.forEach(m => {
+      let c = per.get(m.ch);
+      if (!c) { c = { size: 0, heat: 1, last: 0 }; per.set(m.ch, c); }
+      c.size += m.size;
+      c.heat = Math.max(c.heat, m.h || 1);
+      c.last = Math.max(c.last, m.last);
+    });
+    return per;
+  }
+
+  function pickVictim(protectKey) {
+    const per = channelStats();
+    const t = nowFn();
+    const own = protectKey && meta.has(protectKey) ? meta.get(protectKey).ch : null;
+    let target = null;
     if (per.size >= 2) {
-      let worst = null;
-      per.forEach((sz, ch) => {
-        if (sz > budget * CHANNEL_SHARE && (!worst || sz > per.get(worst))) worst = ch;
-      });
-      if (worst !== null) {
-        pool = [];
-        meta.forEach(m => { if (m.ch === worst) pool.push(m); });
+      if (own !== null && per.get(own).size > budget * CHANNEL_SHARE) {
+        target = own;
+      } else {
+        let low = Infinity;
+        per.forEach((c, ch) => {
+          if (ch === own) return;
+          const age = Math.max(0, t - c.last);
+          const priority = c.heat * Math.pow(0.5, age / HALF_LIFE_MS);
+          if (priority < low) { low = priority; target = ch; }
+        });
       }
     }
-    const t = nowFn();
-    if (pool) {
-      let v = pool[0];
-      for (const m of pool) if (m.last < v.last) v = m;
-      return v;
-    }
-    let best = null;
-    let bestScore = -1;
+    let v = null;
     meta.forEach(m => {
-      const score = m.size * (t - m.last + 3600000);
-      if (score > bestScore) { bestScore = score; best = m; }
+      if (m.key === protectKey) return;
+      if (target !== null && m.ch !== target) return;
+      if (!v || m.last < v.last || (m.last === v.last && m.saved < v.saved)) v = m;
     });
-    return best;
+    if (!v) {
+      meta.forEach(m => {
+        if (m.key === protectKey) return;
+        if (!v || m.last < v.last) v = m;
+      });
+    }
+    return v;
   }
 
   async function enforce(limit, protectKey) {
     let guard = 0;
+    if (total > limit) {
+      const stale = [];
+      meta.forEach(m => { if (isExpired(m) && m.key !== protectKey) stale.push(m.key); });
+      await dropKeys(stale);
+    }
     while (total > limit && meta.size > 0 && guard++ < 100000) {
-      const v = pickVictim();
+      const v = pickVictim(protectKey);
       if (!v) break;
-      if (v.key === protectKey && meta.size === 1) break;
       await dropKeys([v.key]);
     }
   }
@@ -3344,6 +3396,7 @@ function createLogStore(env) {
       if (!rec) { await dropKeys([key]); return null; }
       const text = await decompress(rec);
       m.last = nowFn();
+      m.h = (m.h || 1) + 1;
       try {
         const wtx = db.transaction('meta', 'readwrite');
         wtx.objectStore('meta').put(m);
@@ -3362,7 +3415,8 @@ function createLogStore(env) {
 
   async function writeEntry(key, ch, host, packed, n) {
     const t = nowFn();
-    const m = { key, ch, host, saved: t, last: t, size: packed.size, n };
+    const prev = meta.get(key);
+    const m = { key, ch, host, saved: t, last: t, size: packed.size, n, h: prev ? (prev.h || 1) : 1 };
     const tx = db.transaction(['meta', 'data'], 'readwrite');
     tx.objectStore('data').put({ z: packed.z, b: packed.b }, key);
     tx.objectStore('meta').put(m);
@@ -4285,7 +4339,11 @@ function createLogStore(env) {
         if (r && r.status === 'ok' && r.lines) matchCount += matchIndexes(r.lines, q).length;
       }
     }
-    setFooterDone(`${currentChannel}: ${plural(loadedDays, 'day')} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true);
+    setFooterDone(`${currentChannel}: ${plural(loadedDays, 'day')} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true, {
+      short: `${fmtNum(matchCount)} matching ${matchCount === 1 ? 'line' : 'lines'}`,
+      title: 'Filter results',
+      rows: [['Channel', currentChannel], ['Filter', query], ['Days loaded', fmtNum(loadedDays)], ['Matching lines', fmtNum(matchCount)]]
+    });
   }
 
   confirmOkBtn.addEventListener('click', () => {
@@ -4321,7 +4379,11 @@ function createLogStore(env) {
     const totalDays = dateList.length;
     const loaded = dayResults.filter(r => r && r.status === 'ok').length;
     const totalLines = dayResults.reduce((sum, r) => r && r.status === 'ok' ? sum + r.lines.length : sum, 0);
-    setFooterDone(`${currentChannel}: ${loaded}/${totalDays} days loaded, ${plural(totalLines, 'line')}.`, true);
+    setFooterDone(`${currentChannel}: ${loaded}/${totalDays} days loaded, ${plural(totalLines, 'line')}.`, true, {
+      short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
+      title: 'Loaded logs',
+      rows: [['Channel', currentChannel], ['Days loaded', `${loaded} of ${totalDays}`], ['Lines', fmtNum(totalLines)]]
+    });
   }
 
   function cancelSearch() {
@@ -4873,7 +4935,13 @@ function createLogStore(env) {
           if (!srcRows.length) srcRows = usedLabels.map(l => ({ label: l, n: 0 }));
           sourcesInfo = { rows: srcRows, unit: list.some(d => d && d.day) ? 'day' : 'month', saved: dayResults.filter(r => r && r.status === 'ok' && r._cached).length };
         }
-        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`, true);
+        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`, true, {
+          short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
+          title: label,
+          rows: [['Channel', urlChannel], ...(userMode ? [['User', username]] : []), [`${list.some(d => d && d.day) ? 'Days' : 'Months'} with logs`, `${okDays} of ${total}`], ['Lines', fmtNum(totalLines)]],
+          failed: failedDays ? `${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : '',
+          note: finalInProgressNote
+        });
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
         setInstanceState(instanceIdx, 'available');
@@ -5031,7 +5099,7 @@ function createLogStore(env) {
   function renderSources() {
     const labels = sourcesInfo.rows.map(r => r.label);
     srcBtn.querySelector('.src-full').textContent = labels.join(' + ');
-    srcBtn.querySelector('.src-short').textContent = labels[0] + (labels.length > 1 ? ' +' + (labels.length - 1) : '');
+    srcBtn.querySelector('.src-short').textContent = String(labels.length);
     const list = srcPop.querySelector('.src-list');
     list.textContent = '';
     sourcesInfo.rows.forEach(r => {
@@ -5068,7 +5136,7 @@ function createLogStore(env) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSources(); });
 
 
-  const cacheBtns = [document.getElementById('cacheBtnD'), document.getElementById('cacheBtnM')];
+  const cacheBtn = document.getElementById('cacheBtn');
   const cachePop = document.getElementById('cachePop');
   const cacheReload = document.getElementById('cacheReload');
   const cacheClear = document.getElementById('cacheClear');
@@ -5077,39 +5145,34 @@ function createLogStore(env) {
     const mb = n / 1048576;
     return mb < 10 ? `${mb.toFixed(1)} MB` : mb < 1024 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1)} GB`;
   }
-  function visibleCacheBtn() {
-    return cacheBtns.find(b => b.offsetParent !== null) || cacheBtns[0];
-  }
   function placeCachePop() {
-    const btn = visibleCacheBtn();
     const foot = cachePop.parentElement.getBoundingClientRect();
-    const b = btn.getBoundingClientRect();
-    cachePop.style.left = 'auto';
-    cachePop.style.right = Math.max(12, foot.right - b.right) + 'px';
-    const p = cachePop.getBoundingClientRect();
-    if (p.left < foot.left + 12) {
-      cachePop.style.right = 'auto';
-      cachePop.style.left = '12px';
-    }
+    const b = cacheBtn.getBoundingClientRect();
+    const left = Math.min(Math.max(12, b.left - foot.left - 4), foot.width - cachePop.offsetWidth - 12);
+    cachePop.style.right = 'auto';
+    cachePop.style.left = Math.max(12, left) + 'px';
   }
   function closeCachePop() {
     cachePop.hidden = true;
-    cacheBtns.forEach(b => b.setAttribute('aria-expanded', 'false'));
+    cacheBtn.setAttribute('aria-expanded', 'false');
   }
   function updateCacheUi() {
     const st = logStore.stats();
-    cacheBtns.forEach(b => {
-      b.hidden = !st.usable;
-      b.querySelector('.cache-size').textContent = formatBytes(st.total);
-    });
-    if (!st.usable) { closeCachePop(); return; }
+    const show = st.usable && (st.days > 0 || !!st.error);
+    cacheBtn.hidden = !show;
+    cacheBtn.classList.toggle('err', !!st.error);
+    const sizeText = st.error ? 'Error' : formatBytes(st.total);
+    cacheBtn.querySelector('.cache-size').textContent = sizeText;
+    cacheBtn.setAttribute('aria-label', st.error ? 'Saved logs, storage error' : `Saved logs, ${sizeText}`);
+    cacheBtn.title = st.error ? 'Saved logs: storage error, click for details' : 'Saved logs';
+    if (!show) { closeCachePop(); return; }
     document.getElementById('cacheUsed').textContent = `${formatBytes(st.total)} used`;
     document.getElementById('cacheLimit').textContent = `auto limit ${formatBytes(st.budget)}`;
     document.getElementById('cacheFill').style.width = `${Math.min(100, st.budget ? (st.total / st.budget) * 100 : 0)}%`;
     document.getElementById('cacheEntries').textContent = String(st.days);
     document.getElementById('cacheChannels').textContent = String(st.channels);
     cacheReload.disabled = loading || !hasSearched || !currentChannel;
-    cacheClear.disabled = st.days === 0;
+    cacheClear.disabled = st.days === 0 && !st.error;
     const note = document.getElementById('cacheNote');
     const errText = { write: 'Could not save logs', delete: 'Could not clear saved logs', reset: 'Could not clear saved logs' };
     note.hidden = !st.error;
@@ -5120,9 +5183,10 @@ function createLogStore(env) {
   }
   logStore.onChange(updateCacheUi);
   logStore.ready().then(updateCacheUi);
-  cacheBtns.forEach(btn => btn.addEventListener('click', () => {
+  cacheBtn.addEventListener('click', () => {
     const open = cachePop.hidden;
     closeSources();
+    closeSummary();
     if (open) {
       updateCacheUi();
       cachePop.hidden = false;
@@ -5130,14 +5194,14 @@ function createLogStore(env) {
     } else {
       cachePop.hidden = true;
     }
-    cacheBtns.forEach(b => b.setAttribute('aria-expanded', String(open)));
-  }));
+    cacheBtn.setAttribute('aria-expanded', String(open));
+  });
   document.addEventListener('click', e => {
-    if (!cachePop.hidden && !cachePop.contains(e.target) && !cacheBtns.some(b => b.contains(e.target))) closeCachePop();
+    if (!cachePop.hidden && !cachePop.contains(e.target) && !cacheBtn.contains(e.target)) closeCachePop();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCachePop(); });
   window.addEventListener('resize', () => { if (!cachePop.hidden) placeCachePop(); });
-  srcBtn.addEventListener('click', () => closeCachePop());
+  srcBtn.addEventListener('click', () => { closeCachePop(); closeSummary(); });
   cacheClear.addEventListener('click', async () => {
     cacheClear.disabled = true;
     await logStore.clearAll();
@@ -5151,16 +5215,65 @@ function createLogStore(env) {
     loadRange();
   });
 
+  const sumWrap = document.getElementById('summaryWrap');
+  const sumBtn = document.getElementById('sumBtn');
+  const sumPop = document.getElementById('sumPop');
+  function closeSummary() {
+    sumPop.hidden = true;
+    sumBtn.setAttribute('aria-expanded', 'false');
+  }
+  function fmtNum(n) { return Number(n).toLocaleString('en-US'); }
+  function setSummaryInfo(info) {
+    closeSummary();
+    sumBtn.hidden = !info;
+    sumWrap.classList.toggle('has-sum', !!info);
+    sumPop.textContent = '';
+    if (!info) return;
+    document.getElementById('sumShort').textContent = info.short;
+    const h = document.createElement('h4');
+    h.textContent = info.title;
+    sumPop.appendChild(h);
+    info.rows.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'cache-row';
+      row.appendChild(document.createTextNode(r[0]));
+      const b = document.createElement('b');
+      b.textContent = r[1];
+      row.appendChild(b);
+      sumPop.appendChild(row);
+    });
+    [info.failed, info.note].forEach(t => {
+      if (!t) return;
+      const p = document.createElement('p');
+      p.textContent = t;
+      sumPop.appendChild(p);
+    });
+  }
+  sumBtn.addEventListener('click', () => {
+    const open = sumPop.hidden;
+    closeSources();
+    closeCachePop();
+    sumPop.hidden = !open;
+    sumBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!sumPop.hidden && !sumPop.contains(e.target) && !sumBtn.contains(e.target)) closeSummary();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSummary(); });
+  window.addEventListener('resize', () => { if (!sumPop.hidden && sumBtn.offsetParent === null) closeSummary(); });
+  srcBtn.addEventListener('click', () => closeSummary());
   function setFooterLoading(completed, total, ok) {
     sourcesInfo = null;
     syncSources(false);
+    setSummaryInfo(null);
     summaryPulse.style.display = 'inline-block';
     summaryText.textContent = `Loading ${currentChannel}... ${completed}/${total} fetched (${ok} with logs so far)`;
   }
-  function setFooterDone(text, withSources) {
+  function setFooterDone(text, withSources, info) {
     summaryPulse.style.display = 'none';
     summaryText.textContent = text;
     syncSources(!!withSources);
+    setSummaryInfo(info || null);
   }
 
   function updateDisplayForResult(idx, result) {
