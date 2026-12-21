@@ -1612,6 +1612,8 @@
     return;
   }
   const HEALTH_URL = 'https://logs.zonian.dev/health';
+  const FALLBACK_HOSTS = ['harambelogs.pl', 'logs.cyex.app', 'logs.fais.al', 'logs.folhinhabot.com', 'logs.ivr.fi', 'logs.jimmyboy.dev', 'logs.lotuslabs.dev', 'logs.magichack.xyz', 'logs.mejkiz.com', 'logs.mrchuw.com.br', 'logs.nadeko.net', 'logs.potat.app', 'logs.spanix.team', 'logs.supa.codes', 'logs.susgee.dev', 'logs.twitchmetrics.xyz', 'vtlogs.moe'];
+  const SAVED_HOSTS_KEY = 'omnilogs-hosts';
   const NO_INSTANCES_MESSAGE = 'No instances are available right now. Reload the page to try again.';
 
   let INSTANCES = [];
@@ -2031,20 +2033,42 @@
     return Object.keys(map).filter(host => host && Number(map[host]) > 0);
   }
 
+  function readSavedHosts() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SAVED_HOSTS_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(h => typeof h === 'string' && h) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHosts(hosts) {
+    try { localStorage.setItem(SAVED_HOSTS_KEY, JSON.stringify(hosts)); } catch (e) {}
+  }
+
+  async function reachableHosts(hosts) {
+    if (!hosts.length) return [];
+    const reachable = await Promise.all(hosts.map(probeInstance));
+    return hosts.filter((_, i) => reachable[i]);
+  }
+
   async function refreshInstanceList() {
-    let hosts = [];
+    let live = [];
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        hosts = await fetchHealthHosts();
+        live = await fetchHealthHosts();
         break;
       } catch (e) {
         console.warn('Failed to fetch instances:', e);
         if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1500));
       }
     }
-    if (hosts.length) {
-      const reachable = await Promise.all(hosts.map(probeInstance));
-      hosts = hosts.filter((_, i) => reachable[i]);
+    if (live.length) saveHosts(live);
+    let hosts = await reachableHosts(live);
+    if (!hosts.length) {
+      const tried = new Set(live);
+      const backup = [...new Set([...readSavedHosts(), ...FALLBACK_HOSTS])].filter(h => !tried.has(h));
+      hosts = await reachableHosts(backup);
     }
     hosts.sort((a, b) => a.localeCompare(b));
     INSTANCES = hosts.map(host => ({ label: host, host }));
