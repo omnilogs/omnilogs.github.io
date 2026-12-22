@@ -93,12 +93,19 @@
     const fdMeasure = () => {
       const a = fdWidth(fdO), b = fdWidth(fdU);
       if (!a || !b) return;
+      fdBrand.classList.add('fd-nt');
       fdBrand.style.setProperty('--wo', a + 'px');
       fdBrand.style.setProperty('--wu', b + 'px');
       fdBrand.classList.add('fd-split');
+      void fdBrand.offsetWidth;
+      requestAnimationFrame(() => fdBrand.classList.remove('fd-nt'));
     };
     fdMeasure();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fdMeasure);
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(fdMeasure);
+      document.fonts.addEventListener('loadingdone', fdMeasure);
+    }
+    window.addEventListener('load', fdMeasure);
     window.addEventListener('resize', fdMeasure);
     let fdEnter = 0, fdTimer = 0;
     fdBrand.addEventListener('pointerenter', () => {

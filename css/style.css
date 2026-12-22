@@ -838,6 +838,7 @@
   }
   .footer-github svg { width: 14px; height: 14px; display: block; }
   .footer-github:hover, .footer-github:focus-visible { opacity: 1; color: var(--text); }
+  .fd-brand.fd-nt { transition: none !important; }
   @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) {
     .footer-disclaimer { gap: 9px; }
     .fd-text { margin-right: 0; }
@@ -846,6 +847,9 @@
     .footer-github svg { width: 16px; height: 16px; }
   }
   @media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+    .fd-brand:not(.fd-split) { display: inline-block; position: relative; }
+    .fd-brand:not(.fd-split) > .fd-o { display: block; grid-area: auto; }
+    .fd-brand:not(.fd-split) > .fd-u { position: absolute; left: 0; top: 0; grid-area: auto; }
     .fd-brand.fd-split { display: block; position: relative; width: var(--wo, auto); transition: width 1.7s cubic-bezier(.45, 0, .25, 1) 0.3s; }
     .fd-brand.fd-split > .fd-o { display: block; position: relative; grid-area: auto; }
     .fd-brand.fd-split > .fd-u { position: absolute; left: 0; top: 0; grid-area: auto; opacity: 1; }
