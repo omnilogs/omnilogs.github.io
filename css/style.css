@@ -803,7 +803,7 @@
     align-items: center;
     gap: 4px;
   }
-  .fd-text { display: flex; align-items: center; gap: 4px; }
+  .fd-text { display: flex; align-items: center; gap: 4px; margin-right: 8px; }
   .fd-brand { display: inline-grid; cursor: default; }
   .fd-brand > .fd-o, .fd-brand > .fd-u { grid-area: 1 / 1; white-space: pre; }
   .fd-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -1291,9 +1291,8 @@
     .app:has(#bgToggle) #summaryWrap { display: none; }
     .app:not(:has(#bgToggle)) .footer-disclaimer { display: none; }
     .footer-disclaimer { display: contents; }
-    .fd-text { grid-area: disc; display: block; text-align: center; font-size: 9.5px; line-height: 1.5; letter-spacing: 0.04em; opacity: 0.75; }
+    .fd-text { margin-right: 0; grid-area: disc; display: block; text-align: center; font-size: 9.5px; line-height: 1.5; letter-spacing: 0.04em; opacity: 0.75; }
     .fd-text .dot { display: block; height: 0; overflow: hidden; font-size: 0; }
-    .dot-gh { display: none; }
     .footer-github { grid-area: gh; justify-self: end; opacity: 0.75; }
 
     .confirm-box { padding: 22px 20px; }
