@@ -1024,15 +1024,15 @@
     ['Not into the moving stars? Flip the <b>Animated background</b> switch right above.'],
     ['Click <b>Animated background</b> right above to pick Stardust, Ripple or Contour.', 'Tap <b>Animated background</b> right above to pick Stardust, Ripple or Contour.'],
     ['After loading, click the <b>...</b> next to a day to download it, copy its link or open the raw logs.', 'After loading, tap the <b>...</b> next to a day to download it, copy its link or open the raw logs.'],
-    ['From a day\u2019s <b>...</b> menu, open <b>split view</b> to read it beside the full list.', 'From a day\u2019s <b>...</b> menu, open <b>split view</b> to read it on its own screen.'],
-    ['Logs you search are <b>saved for 30 days</b>, so repeat searches open instantly.'],
+    ['In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it beside the full list.', 'In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it on its own screen.'],
+    ['Past days you search are <b>saved for 30 days</b>, so repeat searches open instantly.'],
     ['After your first search, the <b>database button</b> at the bottom left shows your saved logs and lets you clear them.'],
     ['Start typing in the <b>Channel</b> box at the top and suggestions pop up.', 'Tap the <b>magnifier</b> at the top right, then type in Channel to get suggestions.'],
     ['Fill in the <b>User</b> box next to Channel to see only that person\u2019s messages.', 'Tap the <b>magnifier</b> at the top right and add a User to see only their messages.'],
     ['Switch <b>View</b> to Year at the top to scan a whole year of a channel in one go.', 'Set <b>View</b> to Year in the search sheet to scan a whole year in one go.'],
     ['After loading, <b>Sources</b> at the bottom left shows which instances your logs came from.', 'After loading, <b>Sources</b> at the bottom right shows which instances your logs came from.'],
-    ['The <b>Filter</b> box at the top left finds a word or username in loaded logs.', 'Tap the <b>funnel</b> at the top right to find a word or username in loaded logs.'],
-    ['Click the <b>link icon</b> on a day or month header to copy a link to exactly this view.', 'Tap the <b>link icon</b> on a day or month header to copy a link to exactly this view.'],
+    ['The <b>Filter</b> box at the top right finds a word or username in loaded logs.', 'Tap the <b>funnel</b> at the top right to find a word or username in loaded logs.'],
+    ['To share a day or month, click its <b>link icon</b> or <b>...</b> menu and copy the link.', 'To share a day or month, tap its <b>link icon</b> or <b>...</b> menu and copy the link.'],
     ['The <b>Newest to Oldest</b> button at the top flips the order of your logs.', 'The <b>Newest to Oldest</b> button in the search sheet flips the order of your logs.']
   ];
   let tipIdx = Math.floor(Math.random() * WELCOME_TIPS.length);
