@@ -853,6 +853,8 @@
     .fd-brand.fd-split:hover { width: var(--wu, auto); transition-delay: 0.8s; }
     .fd-brand.fd-split:hover > .fd-o .l { opacity: 0; transition-delay: calc(0.8s + var(--i) * 45ms); }
     .fd-brand.fd-split:hover > .fd-u .l { opacity: 1; transition-delay: calc(0.8s + var(--i) * 45ms); }
+    .fd-brand.fd-split.fd-back:hover { transition-delay: 0s; }
+    .fd-brand.fd-split.fd-back:hover > .fd-o .l, .fd-brand.fd-split.fd-back:hover > .fd-u .l { transition-delay: calc(var(--i) * 45ms); }
     @media (prefers-reduced-motion: reduce) {
       .fd-brand.fd-split, .fd-brand.fd-split .l { transition-duration: 0.01s !important; transition-delay: 0.3s !important; }
       .fd-brand.fd-split:hover, .fd-brand.fd-split:hover .l { transition-delay: 0.8s !important; }

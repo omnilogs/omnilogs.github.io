@@ -100,7 +100,17 @@
     fdMeasure();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fdMeasure);
     window.addEventListener('resize', fdMeasure);
-    fdBrand.addEventListener('pointerenter', () => { if (!fdBrand.classList.contains('fd-split')) fdMeasure(); });
+    let fdEnter = 0, fdTimer = 0;
+    fdBrand.addEventListener('pointerenter', () => {
+      fdEnter = performance.now();
+      if (!fdBrand.classList.contains('fd-split')) fdMeasure();
+    });
+    fdBrand.addEventListener('pointerleave', () => {
+      if (performance.now() - fdEnter < 800 && !fdBrand.classList.contains('fd-back')) return;
+      fdBrand.classList.add('fd-back');
+      clearTimeout(fdTimer);
+      fdTimer = setTimeout(() => fdBrand.classList.remove('fd-back'), 2100);
+    });
   }
 
   const MONTHS = ["January","February","March","April","May","June",
