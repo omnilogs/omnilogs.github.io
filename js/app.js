@@ -69,6 +69,40 @@
     currentYearSpan.textContent = new Date().getUTCFullYear();
   }
 
+  const fdBrand = document.querySelector('.fd-brand');
+  const fdO = fdBrand && fdBrand.querySelector('.fd-o');
+  const fdU = fdBrand && fdBrand.querySelector('.fd-u');
+  if (fdO && fdU) {
+    [fdO, fdU].forEach(el => {
+      const t = el.textContent;
+      el.textContent = '';
+      Array.from(t).forEach((c, i) => {
+        const l = document.createElement('span');
+        l.className = 'l';
+        l.style.setProperty('--i', i);
+        l.textContent = c;
+        el.appendChild(l);
+      });
+    });
+    fdBrand.style.setProperty('--n', Math.max(fdO.childNodes.length, fdU.childNodes.length));
+    const fdWidth = el => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return Math.ceil(r.getBoundingClientRect().width);
+    };
+    const fdMeasure = () => {
+      const a = fdWidth(fdO), b = fdWidth(fdU);
+      if (!a || !b) return;
+      fdBrand.style.setProperty('--wo', a + 'px');
+      fdBrand.style.setProperty('--wu', b + 'px');
+      fdBrand.classList.add('fd-split');
+    };
+    fdMeasure();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fdMeasure);
+    window.addEventListener('resize', fdMeasure);
+    fdBrand.addEventListener('pointerenter', () => { if (!fdBrand.classList.contains('fd-split')) fdMeasure(); });
+  }
+
   const MONTHS = ["January","February","March","April","May","June",
                   "July","August","September","October","November","December"];
   MONTHS.forEach((m, i) => {
