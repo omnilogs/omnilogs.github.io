@@ -830,6 +830,8 @@
     align-items: center;
     color: inherit;
     opacity: 0.85;
+    padding: 8px 8px 8px 6px;
+    margin: -8px -8px -8px -6px;
     transition: opacity 0.15s ease, color 0.15s ease;
   }
   .footer-github svg { width: 14px; height: 14px; display: block; }
