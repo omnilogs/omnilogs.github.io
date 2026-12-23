@@ -34,10 +34,10 @@
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY) return;
     const v = readBest();
-    if (v > best) { best = v; showBest(); }
+    if (v > 0 && v !== best && g.state !== 'play') { best = v; showBest(); }
   });
 
-  const g = { state: 'ready', y: FLOOR / 2, vy: 0, rot: 0, pipes: [], score: 0, dist: 0, t: 0, trail: [], trailT: 0, shake: 0, overAt: 0, id: 0, tier: 0, toast: 0, toastMax: 1.8, flash: 0, v: 0, board: false, sb: null, tokP: null };
+  const g = { state: 'ready', y: FLOOR / 2, vy: 0, rot: 0, pipes: [], score: 0, dist: 0, t: 0, trail: [], trailT: 0, shake: 0, overAt: 0, id: 0, tier: 0, toast: 0, toastMax: 1.8, flash: 0, v: 0, board: false, sb: null, tokP: null, tok: null };
   const TIER_AT = [0, 15, 30, 50, 75, 100, 150, 225, 300, 400, 500, 650, 800, 1000, 1250, 1600, 2000];
   const TRAIL_MAX = [18, 22, 26, 28, 30, 34, 34, 38, 40, 36, 36, 38, 36, 40, 42, 44, 48];
   const SB_URL = window.OMNILOGS_API || '';
@@ -67,7 +67,7 @@
     const to = setTimeout(function () { ctl.abort(); }, 6000);
     return fetch(SB_URL + path, Object.assign({ signal: ctl.signal, cache: 'no-store' }, opts)).then(function (r) {
       clearTimeout(to);
-      if (!r.ok) throw new Error('http');
+      if (!r.ok) throw Object.assign(new Error('http'), { status: r.status });
       return r.json();
     }, function (e) { clearTimeout(to); throw e; });
   }
@@ -97,12 +97,62 @@
     if (!d || !Array.isArray(d.top)) throw new Error('shape');
     return d.top.filter(function (n) { return Number.isInteger(n) && n > 0; }).slice(0, 10);
   }
+  const PEND_KEY = 'omnilogs-game-pending';
+  const PEND_TTL = 3 * 60 * 60 * 1000, LIVE_WAIT = 10 * 60 * 1000;
+  let sbStamp = 0;
+  function readPend() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PEND_KEY));
+      if (p && typeof p.t === 'string' && Number.isInteger(p.s) && p.s > 0 && Date.now() - p.at < PEND_TTL) return p;
+    } catch (e) {}
+    return null;
+  }
+  function savePend(t, s, live) {
+    const p = readPend();
+    if (p && (s < p.s || (live && !p.live && p.t === t))) return;
+    try { localStorage.setItem(PEND_KEY, JSON.stringify({ t: t, s: s, at: Date.now(), live: live })); } catch (e) {}
+  }
+  function clearPend(t, s) {
+    const p = readPend();
+    if (!p || (p.t !== t && !(p.s <= s))) return;
+    try { localStorage.removeItem(PEND_KEY); } catch (e) {}
+  }
+  function sbPost(tok, score) {
+    sbStamp++;
+    savePend(tok, score, false);
+    return sbFetch('/submit', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: tok, s: score }) }).then(function (d) {
+      clearPend(tok, score);
+      return d;
+    }, function (e) {
+      if (e.status === 400) clearPend(tok);
+      throw e;
+    });
+  }
+  function matchBest(d, mark) {
+    if (mark !== sbStamp || g.state === 'play' || readPend()) return;
+    const top = sbTop(d), r = sbRank(d, top);
+    if (r < 0 || top[r] === best) return;
+    best = top[r];
+    saveBest();
+    showBest();
+  }
+  function sbSync() {
+    if (!sb.on) return;
+    const p = readPend();
+    const sent = p && (!p.live || Date.now() - p.at > LIVE_WAIT) ? sbPost(p.t, p.s) : Promise.resolve();
+    sent.catch(function () {}).then(function () {
+      const mark = sbStamp;
+      return sbFetch('/top?p=' + readPid()).then(function (d) { matchBest(d, mark); });
+    }).catch(function () {});
+  }
   function sbLoad() {
     if (!sb.on) return;
     const seq = ++sbSeq;
     sb.state = 'loading';
     sb.rank = -1;
+    const mark = sbStamp;
     sbFetch('/top?p=' + readPid()).then(function (d) {
+      matchBest(d, mark);
       if (seq !== sbSeq) return;
       sb.top = sbTop(d);
       sb.rank = sbRank(d, sb.top);
@@ -111,17 +161,23 @@
   }
   function sbStart() {
     if (!sb.on) return;
-    g.tokP = sbFetch('/start?p=' + readPid()).then(function (d) { return d && typeof d.t === 'string' ? d.t : null; }).catch(function () { return null; });
+    const p = sbFetch('/start?p=' + readPid()).then(function (d) { return d && typeof d.t === 'string' ? d.t : null; }).catch(function () { return null; });
+    g.tokP = p;
+    g.tok = null;
+    p.then(function (t) { if (g.tokP === p) g.tok = t; });
   }
   function sbSubmit() {
     if (!sb.on) return;
     const seq = ++sbSeq, score = g.score, tp = g.tokP || Promise.resolve(null);
     sb.state = 'loading';
     sb.rank = -1;
+    let mark = sbStamp;
     tp.then(function (tok) {
-      if (tok && score > 0) return sbFetch('/submit', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: tok, s: score }) });
-      return sbFetch('/top?p=' + readPid());
+      const req = tok && score > 0 ? sbPost(tok, score) : sbFetch('/top?p=' + readPid());
+      mark = sbStamp;
+      return req;
     }).then(function (d) {
+      matchBest(d, mark);
       if (seq !== sbSeq) return;
       sb.top = sbTop(d);
       sb.rank = sbRank(d, sb.top);
@@ -134,7 +190,7 @@
   }
 
   function reset() {
-    g.board = false; g.tokP = null; sbSeq++; sb.rank = -1; if (sb.state === 'loading') sb.state = 'idle';
+    g.board = false; g.tokP = null; g.tok = null; sbSeq++; sb.rank = -1; if (sb.state === 'loading') sb.state = 'idle';
     g.state = 'ready'; g.y = FLOOR / 2; g.vy = 0; g.rot = 0; g.pipes = []; g.score = 0; g.dist = 0; g.trail = []; g.shake = 0; g.tier = 0; g.toast = 0; g.flash = 0; g.v = 0;
     if (SKIN.reset) SKIN.reset(g);
     ui();
@@ -243,7 +299,14 @@
   }
   function startLoop() { if (raf) return; last = 0; acc = 0; raf = requestAnimationFrame(frame); }
   function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
+  window.addEventListener('pagehide', function () {
+    if (g.state === 'play' && g.tok && g.score > 0) savePend(g.tok, g.score, false);
+  });
   document.addEventListener('visibilitychange', function () {
+    if (g.state === 'play' && g.tok) {
+      if (!document.hidden) clearPend(g.tok);
+      else if (g.score > 0) savePend(g.tok, g.score, true);
+    }
     if (!open) return;
     if (document.hidden) stopLoop(); else startLoop();
   });
@@ -256,6 +319,7 @@
     const stored = readBest();
     if (stored > best) { best = stored; showBest(); }
     reset();
+    sbSync();
     root.hidden = false;
     void root.offsetWidth;
     root.classList.add('on');
@@ -266,6 +330,9 @@
   function closeGame() {
     if (!open) return;
     open = false;
+    if (g.state === 'play') {
+      if (g.score > 0) die(); else reset();
+    }
     root.classList.remove('on');
     root.hidden = true;
     stopLoop();
