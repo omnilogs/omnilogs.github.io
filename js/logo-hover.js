@@ -5,8 +5,9 @@
     wrap.addEventListener('pointermove', function (e) {
       if (e.pointerType === 'touch') return;
       const r = logo.getBoundingClientRect();
-      logo.style.setProperty('--lx', (e.clientX - r.left) + 'px');
-      logo.style.setProperty('--ly', (e.clientY - r.top) + 'px');
+      const k = logo.offsetWidth ? r.width / logo.offsetWidth : 1;
+      logo.style.setProperty('--lx', (e.clientX - r.left) / k + 'px');
+      logo.style.setProperty('--ly', (e.clientY - r.top) / k + 'px');
     });
   });
 })();

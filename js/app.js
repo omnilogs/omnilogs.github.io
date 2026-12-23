@@ -96,7 +96,7 @@
       probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
       probe.textContent = text;
       fdBrand.appendChild(probe);
-      const width = probe.getBoundingClientRect().width;
+      const width = probe.getBoundingClientRect().width / window.omniSize.scale;
       probe.remove();
       return Math.ceil(width);
     };
@@ -127,7 +127,7 @@
         return;
       }
       if (!fdBrand.style.width) {
-        fdBrand.style.width = fdBrand.getBoundingClientRect().width + 'px';
+        fdBrand.style.width = fdBrand.getBoundingClientRect().width / window.omniSize.scale + 'px';
         void fdBrand.offsetWidth;
       }
       fdBrand.style.transitionDelay = wait + 'ms';
@@ -839,13 +839,20 @@
     rowMenuItem = null;
     rowMenuBtn = null;
   }
+  const noSplit = window.matchMedia('(max-width: 720px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (hover: none) and (max-width: 1400px) and (orientation: portrait)');
+  noSplit.addEventListener('change', () => {
+    if (!noSplit.matches) return;
+    closeRowMenu();
+    closeSplit();
+  });
+
   function openRowMenu(btn, item, withSplit) {
     if (!rowMenu.hidden && rowMenuBtn === btn) { closeRowMenu(); return; }
     closeRowMenu();
     resetRowMenuCopy();
     const idx = findItemIndex(item);
     const hasLogs = idx >= 0 && !!dayResults[idx] && dayResults[idx].status === 'ok';
-    rowMenuSplit.hidden = !withSplit;
+    rowMenuSplit.hidden = !withSplit || noSplit.matches;
     rowMenuRaw.disabled = !hasLogs;
     rowMenuDownload.disabled = !hasLogs;
     rowMenuSplit.disabled = !hasLogs;
@@ -853,12 +860,13 @@
     rowMenuBtn = btn;
     btn.setAttribute('aria-expanded', 'true');
     rowMenu.hidden = false;
+    const z = window.omniSize.scale;
     const r = btn.getBoundingClientRect();
     const mw = rowMenu.offsetWidth;
     const mh = rowMenu.offsetHeight;
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
-    let top = r.bottom + 4;
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    const left = Math.max(8, Math.min(r.left / z, window.innerWidth / z - mw - 8));
+    let top = r.bottom / z + 4;
+    if (top + mh > window.innerHeight / z - 8) top = Math.max(8, r.top / z - mh - 4);
     rowMenu.style.left = left + 'px';
     rowMenu.style.top = top + 'px';
     rowMenu.querySelector('button:not([hidden]):not(:disabled)').focus();
@@ -1055,11 +1063,12 @@
     bgMenu.querySelectorAll('[data-bg]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.bg === bgStyle())));
     bgMenu.hidden = false;
     if (anchor.hasAttribute('data-bg-open')) anchor.setAttribute('aria-expanded', 'true');
+    const z = window.omniSize.scale;
     const r = anchor.getBoundingClientRect();
     const mw = bgMenu.offsetWidth, mh = bgMenu.offsetHeight;
-    const left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
-    let top = r.bottom + 4;
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    const left = Math.max(8, Math.min(r.right / z - mw, window.innerWidth / z - mw - 8));
+    let top = r.bottom / z + 4;
+    if (top + mh > window.innerHeight / z - 8) top = Math.max(8, r.top / z - mh - 4);
     bgMenu.style.left = left + 'px';
     bgMenu.style.top = top + 'px';
     bgMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
@@ -1105,7 +1114,7 @@
     ['Not into the moving stars? Flip the <b>Animated background</b> switch right above.'],
     ['Click <b>Animated background</b> right above to pick Stardust, Ripple or Contour.', 'Tap <b>Animated background</b> right above to pick Stardust, Ripple or Contour.'],
     ['After loading, click the <b>...</b> next to a day to download it, copy its link or open the raw logs.', 'After loading, tap the <b>...</b> next to a day to download it, copy its link or open the raw logs.'],
-    ['In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it beside the full list.', 'In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it on its own screen.'],
+    ['In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it beside the full list.', 'Turn your device sideways, then in Month or Year view open a day\u2019s <b>...</b> menu and pick <b>split view</b>.'],
     ['Past days you search are <b>saved for 30 days</b>, so repeat searches open instantly.'],
     ['After your first search, the <b>database button</b> at the bottom left shows your saved logs and lets you clear them.'],
     ['Start typing in the <b>Channel</b> box at the top and suggestions pop up.', 'Tap the <b>magnifier</b> at the top right, then type in Channel to get suggestions.'],
@@ -1114,8 +1123,11 @@
     ['After loading, <b>Sources</b> at the bottom left shows which instances your logs came from.', 'After loading, <b>Sources</b> at the bottom right shows which instances your logs came from.'],
     ['The <b>Filter</b> box at the top right finds a word or username in loaded logs.', 'Tap the <b>funnel</b> at the top right to find a word or username in loaded logs.'],
     ['To share a day or month, click its <b>link icon</b> or <b>...</b> menu and copy the link.', 'To share a day or month, tap its <b>link icon</b> or <b>...</b> menu and copy the link.'],
-    ['The <b>Newest to Oldest</b> button at the top flips the order of your logs.', 'The <b>Newest to Oldest</b> button in the search sheet flips the order of your logs.']
+    ['The <b>Newest to Oldest</b> button at the top flips the order of your logs.', 'The <b>Newest to Oldest</b> button in the search sheet flips the order of your logs.'],
+    ['Text too small? You can change the <b>Size</b> in the bottom bar. Your choice is saved.']
   ];
+  const SIZE_TIP = WELCOME_TIPS.length - 1;
+  const tipFits = i => i !== SIZE_TIP || (window.omniSize.can && window.omniSize.desk.matches);
   let tipIdx = Math.floor(Math.random() * WELCOME_TIPS.length);
   function tipWords(html) {
     let n = 0;
@@ -1128,7 +1140,7 @@
   }
   function nextTip() {
     const prev = tipIdx;
-    while (tipIdx === prev) tipIdx = Math.floor(Math.random() * WELCOME_TIPS.length);
+    while (tipIdx === prev || !tipFits(tipIdx)) tipIdx = Math.floor(Math.random() * WELCOME_TIPS.length);
   }
   function swapTip() {
     const body = document.getElementById('welcomeTipBody');
@@ -1143,6 +1155,7 @@
     }, 300);
   }
   document.addEventListener('click', e => { if (e.target.closest('#welcomeTipNext')) { swapTip(); tipRestart(); } });
+  window.omniSize.desk.addEventListener('change', () => { if (!tipFits(tipIdx)) swapTip(); });
   let tipTimer = null;
   function tipRestart() {
     clearInterval(tipTimer);
@@ -3409,7 +3422,8 @@
   function placeCachePop() {
     const foot = cachePop.parentElement.getBoundingClientRect();
     const b = cacheBtn.getBoundingClientRect();
-    const left = Math.min(Math.max(12, b.left - foot.left - 4), foot.width - cachePop.offsetWidth - 12);
+    const z = window.omniSize.scale;
+    const left = Math.min(Math.max(12, (b.left - foot.left) / z - 4), foot.width / z - cachePop.offsetWidth - 12);
     cachePop.style.right = 'auto';
     cachePop.style.left = Math.max(12, left) + 'px';
   }
@@ -3466,6 +3480,7 @@
     const st = logStore.stats();
     const show = st.usable && (st.days > 0 || !!st.error);
     cacheBtn.hidden = !show;
+    queueMicrotask(fitFooter);
     cacheBtn.classList.toggle('err', !!st.error);
     const sizeText = st.error ? 'Error' : formatBytes(st.total);
     cacheBtn.querySelector('.cache-size').textContent = sizeText;
@@ -3522,6 +3537,57 @@
     loadRange();
   });
 
+  const size = window.omniSize;
+  const sizeBtn = document.getElementById('sizeBtn');
+  const sizeMenu = document.getElementById('sizeMenu');
+  const sizeItems = Array.from(sizeMenu.querySelectorAll('[data-size]'));
+  function syncSize() {
+    document.getElementById('sizeVal').textContent = size.choice + '%';
+    sizeItems.forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.size) === size.choice)));
+    document.getElementById('sizeNote').hidden = size.scale > size.choice / 100 - 0.001;
+  }
+  function closeSizeMenu(refocus) {
+    if (sizeMenu.hidden) return;
+    sizeMenu.hidden = true;
+    sizeBtn.setAttribute('aria-expanded', 'false');
+    if (refocus) sizeBtn.focus();
+  }
+  sizeBtn.addEventListener('click', () => {
+    if (!sizeMenu.hidden) { closeSizeMenu(); return; }
+    closeSources();
+    closeCachePop();
+    closeSummary();
+    syncSize();
+    sizeMenu.hidden = false;
+    sizeBtn.setAttribute('aria-expanded', 'true');
+    sizeMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+  });
+  sizeMenu.addEventListener('click', e => {
+    const pick = e.target.closest('[data-size]');
+    if (!pick) return;
+    size.choice = Number(pick.dataset.size);
+    try { localStorage.setItem('omnilogs-size', String(size.choice)); } catch (err) {}
+    size.apply();
+    syncSize();
+    closeSizeMenu(true);
+    window.dispatchEvent(new Event('omnisize'));
+  });
+  sizeMenu.addEventListener('keydown', e => {
+    const i = sizeItems.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); sizeItems[(i + 1) % sizeItems.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sizeItems[(i - 1 + sizeItems.length) % sizeItems.length].focus(); }
+    else if (e.key === 'Tab') closeSizeMenu();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !sizeMenu.hidden) { e.stopPropagation(); closeSizeMenu(true); }
+  }, true);
+  document.addEventListener('pointerdown', e => {
+    if (!sizeMenu.hidden && !e.target.closest('.size-wrap')) closeSizeMenu();
+  });
+  window.addEventListener('resize', () => { closeSizeMenu(); syncSize(); });
+  window.addEventListener('blur', () => closeSizeMenu());
+  syncSize();
+
   const sumWrap = document.getElementById('summaryWrap');
   const sumBtn = document.getElementById('sumBtn');
   const sumPop = document.getElementById('sumPop');
@@ -3562,12 +3628,12 @@
     closeCachePop();
     sumPop.hidden = !open;
     sumBtn.setAttribute('aria-expanded', String(open));
+    if (open) placeSumPop();
   });
   document.addEventListener('click', e => {
     if (!sumPop.hidden && !sumPop.contains(e.target) && !sumBtn.contains(e.target)) closeSummary();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSummary(); });
-  window.addEventListener('resize', () => { if (!sumPop.hidden && sumBtn.offsetParent === null) closeSummary(); });
   srcBtn.addEventListener('click', () => closeSummary());
   function setFooterLoading(completed, total, ok) {
     sourcesInfo = null;
@@ -3575,13 +3641,43 @@
     setSummaryInfo(null);
     summaryPulse.style.display = 'inline-block';
     summaryText.textContent = `Loading ${currentChannel}... ${completed}/${total} fetched (${ok} with logs so far)`;
+    queueMicrotask(fitFooter);
   }
   function setFooterDone(text, withSources, info) {
     summaryPulse.style.display = 'none';
     summaryText.textContent = text;
     syncSources(!!withSources);
     setSummaryInfo(info || null);
+    queueMicrotask(fitFooter);
   }
+
+  function placeSumPop() {
+    sumPop.style.left = '';
+    if (!window.omniSize.desk.matches) return;
+    const z = window.omniSize.scale;
+    const foot = sumPop.parentElement.getBoundingClientRect();
+    const b = sumBtn.getBoundingClientRect();
+    sumPop.style.left = Math.max(12, Math.min((b.left - foot.left) / z - 4, foot.width / z - sumPop.offsetWidth - 12)) + 'px';
+  }
+  function fitFooter() {
+    const foot = sumWrap.parentElement;
+    const clipped = () => summaryText.scrollWidth > summaryText.clientWidth;
+    foot.classList.remove('foot-tight');
+    const desk = window.omniSize.desk.matches;
+    if (desk && (clipped() || foot.scrollWidth > foot.clientWidth)) foot.classList.add('foot-tight');
+    summaryText.title = desk && clipped() ? summaryText.textContent : '';
+    if (sumPop.hidden) return;
+    if (sumBtn.offsetParent === null) closeSummary();
+    else placeSumPop();
+  }
+  window.addEventListener('resize', fitFooter);
+  window.addEventListener('omnisize', () => {
+    closeRowMenu();
+    closeBgMenu();
+    fitFooter();
+    if (!cachePop.hidden) placeCachePop();
+  });
+  if (document.fonts) document.fonts.ready.then(fitFooter);
 
   function updateDisplayForResult(idx, result) {
     const q = filterInput.value.trim();
@@ -3693,4 +3789,29 @@
     return { list, isFuture: isFutureYear, label, inProgressNote };
   }
 
+
+  const topBar = document.querySelector('header');
+  const stacked = window.matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse), (pointer: coarse) and (hover: none) and (max-width: 1400px)');
+  function fitTopBar() {
+    topBar.style.zoom = '';
+    if (stacked.matches) return;
+    const cs = getComputedStyle(topBar);
+    const gap = parseFloat(cs.columnGap);
+    const width = el => el.getBoundingClientRect().width / window.omniSize.scale;
+    const hidden = [dayField, monthField, yearField].map(el => el.classList.contains('hidden-field'));
+    [dayField, monthField, yearField].forEach(el => el.classList.remove('hidden-field'));
+    const dates = Math.max(width(dayField), width(monthField) + gap + width(yearField));
+    const others = [...topBar.children].filter(el => el !== dayField && el !== monthField && el !== yearField && (width(el) || el.classList.contains('spacer')));
+    const need = others.reduce((sum, el) => sum + (el.classList.contains('spacer') ? 0 : width(el)), dates)
+      + gap * others.length + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    [dayField, monthField, yearField].forEach((el, i) => el.classList.toggle('hidden-field', hidden[i]));
+    const room = topBar.parentElement.clientWidth;
+    if (need > room) topBar.style.zoom = room / (need + 6);
+  }
+  const barWatch = new ResizeObserver(fitTopBar);
+  [...topBar.children].forEach(el => { if (!el.classList.contains('spacer')) barWatch.observe(el); });
+  window.addEventListener('resize', fitTopBar);
+  window.addEventListener('omnisize', fitTopBar);
+  stacked.addEventListener('change', fitTopBar);
+  fitTopBar();
 })();

@@ -14,9 +14,16 @@
   const fillEl = document.getElementById('progressFill');
   const summaryEl = document.getElementById('summaryText');
   const SKIN = window.__mgSkin;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
+  let dpr = 0;
+  function sizeCanvas() {
+    const next = Math.min((window.devicePixelRatio || 1) * window.omniSize.scale, 3);
+    if (next === dpr) return false;
+    dpr = next;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    return true;
+  }
+  sizeCanvas();
 
   const KEY = 'omnilogs-game-best';
   function readBest() {
@@ -297,6 +304,9 @@
     while (acc >= DT) { step(DT); acc -= DT; }
     render();
   }
+  function refitCanvas() { if (sizeCanvas() && open) render(); }
+  window.addEventListener('resize', refitCanvas);
+  window.addEventListener('omnisize', refitCanvas);
   function startLoop() { if (raf) return; last = 0; acc = 0; raf = requestAnimationFrame(frame); }
   function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
   window.addEventListener('pagehide', function () {

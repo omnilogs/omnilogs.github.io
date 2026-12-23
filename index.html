@@ -4,6 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <script>try{if(localStorage.getItem('omnilogs-bg')==='plain')document.documentElement.classList.add('bg-plain');var s=localStorage.getItem('omnilogs-bg-style');if(s)document.documentElement.dataset.bgStyle=s}catch(e){}</script>
+<script>(function () {
+  var root = document.documentElement, pick = 100;
+  try { pick = Number(localStorage.getItem('omnilogs-size')) || 100; } catch (e) {}
+  var size = window.omniSize = {
+    steps: [100, 125, 150, 175, 200],
+    scale: 1,
+    can: !!(window.CSS && CSS.supports('zoom', '2')),
+    desk: window.matchMedia('(min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px)))')
+  };
+  size.choice = size.steps.indexOf(pick) < 0 ? 100 : pick;
+  size.apply = function () {
+    size.scale = size.can && size.desk.matches ? Math.max(1, Math.min(size.choice / 100, window.innerWidth / 720, window.innerHeight / 450)) : 1;
+    root.style.setProperty('--ui', size.scale);
+  };
+  if (!size.can) root.classList.add('no-zoom');
+  size.apply();
+  window.addEventListener('resize', size.apply);
+  size.desk.addEventListener('change', size.apply);
+})();</script>
 <title>OmniLogs</title>
 <link rel="icon" type="image/svg+xml" href="https://raw.githubusercontent.com/omnilogs/omnilogs.github.io/24b7ef12aacbb016e56375b940a1044412590c68/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,8 +60,8 @@
   if (fonts) fonts.remove();
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=14a07757">
-<link rel="stylesheet" href="css/game.css?v=048f1819">
+<link rel="stylesheet" href="css/style.css?v=e71581fb">
+<link rel="stylesheet" href="css/game.css?v=05447e2b">
 </head>
 <body>
 <canvas id="aurora-bg" aria-hidden="true"></canvas>
@@ -192,6 +211,17 @@
       <button type="button" class="cache-btn sum-btn" id="sumBtn" title="Details" aria-haspopup="true" aria-expanded="false" hidden><span id="sumShort"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <button type="button" class="src-link" id="srcBtn" title="Where the logs came from" aria-haspopup="true" aria-expanded="false" hidden>Sources: <span class="src-full"></span><span class="src-short"></span></button>
     </span>
+    <span class="size-wrap">
+      <button type="button" class="cache-btn" id="sizeBtn" title="Change the size of the site" aria-haspopup="true" aria-expanded="false"><span>Size: <span id="sizeVal">100%</span></span><span aria-hidden="true">&#9662;</span></button>
+      <div class="row-menu bg-menu size-menu" id="sizeMenu" role="menu" aria-label="Size" hidden>
+        <button type="button" role="menuitemradio" data-size="100">100%</button>
+        <button type="button" role="menuitemradio" data-size="125">125%</button>
+        <button type="button" role="menuitemradio" data-size="150">150%</button>
+        <button type="button" role="menuitemradio" data-size="175">175%</button>
+        <button type="button" role="menuitemradio" data-size="200">200%</button>
+        <p class="size-note" id="sizeNote" hidden>Limited to fit this window.</p>
+      </div>
+    </span>
     <span class="footer-disclaimer">
       <span class="fd-text">Not affiliated with Twitch or its creators. <span class="dot">•</span> <span id="current-year">2026</span> <span class="fd-brand"><span class="fd-sr">OmniLogs by UmbraGG</span><span class="fd-o" aria-hidden="true">OmniLogs</span><span class="fd-u" aria-hidden="true">by UmbraGG</span></span></span>
       <a class="footer-github" href="https://github.com/omnilogs/omnilogs.github.io" target="_blank" rel="noopener noreferrer" title="Check it out on GitHub" aria-label="Check it out on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -233,12 +263,12 @@
 
 <script src="js/config.js?v=c44409e8"></script>
 <script src="js/store.js?v=ff3f5cee"></script>
-<script src="js/app.js?v=8602a349"></script>
-<script src="js/mobile.js?v=c42c0e3e"></script>
+<script src="js/app.js?v=bc72bef6"></script>
+<script src="js/mobile.js?v=290486f0"></script>
 <script src="js/background.js?v=1de6c418"></script>
-<script src="js/logo-hover.js?v=666e313d"></script>
+<script src="js/logo-hover.js?v=6dec173c"></script>
 <script src="js/game-skin.js?v=21c80cc1"></script>
 
-<script src="js/game.js?v=bbfec4fa"></script>
+<script src="js/game.js?v=9fcf673b"></script>
 </body>
 </html>

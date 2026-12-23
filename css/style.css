@@ -385,6 +385,10 @@
   .toggle-btn .arrow { color: var(--accent); font-weight: 700; }
 
   .spacer { flex: 1; }
+  @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px))) {
+    header { flex-wrap: nowrap; }
+    header > :not(.spacer) { flex: none; }
+  }
   #filter { width: 170px; }
   .f-sort .toggle-btn { min-width: 145px; }
 
@@ -486,9 +490,6 @@
   .split-close svg { width: 14px; height: 14px; display: block; }
   .split-close:hover { color: var(--text); background: var(--panel-2); border-color: var(--border); }
   .split-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
-  @media (max-width: 720px) {
-    .split-pane { position: absolute; inset: 0; flex: none; max-width: none; min-width: 0; z-index: 20; background: var(--bg); border-left: none; }
-  }
 
   .empty-state {
     display: flex;
@@ -836,7 +837,7 @@
   }
   .footer-github svg { width: 14px; height: 14px; display: block; }
   .footer-github:hover, .footer-github:focus-visible { opacity: 1; color: var(--text); }
-  @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) {
+  @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px))) {
     .footer-disclaimer { gap: 9px; }
     .fd-text { margin-right: 0; }
     .footer-github { position: relative; padding: 8px 8px 8px 11px; margin: -8px -8px -8px 0; opacity: 0.8; }
@@ -859,6 +860,28 @@
     color: var(--accent);
     font-size: 12px;
     line-height: 1;
+  }
+
+  .size-wrap { display: none; }
+  .size-menu.row-menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 110px; }
+  .size-menu p { margin: 4px 8px 4px; max-width: 110px; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
+  .size-menu p[hidden] { display: none; }
+  @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px))) {
+    .app { zoom: var(--ui, 1); height: calc(100vh / var(--ui, 1)); }
+    .confirm-box { zoom: var(--ui, 1); }
+    footer { flex-wrap: nowrap; }
+    #summaryWrap { flex: 0 1 auto; min-width: 0; }
+    #summaryPulse, #cacheBtn, .footer-disclaimer, .src-link { flex: none; }
+    #summaryText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .size-wrap { display: inline-flex; flex: none; position: relative; margin-right: 6px; }
+    .no-zoom .size-wrap { display: none; }
+    footer.foot-tight .src-full { display: none; }
+    footer.foot-tight .src-short { display: inline; }
+    footer.foot-tight #summaryWrap.has-sum #summaryText { display: none; }
+    footer.foot-tight #summaryWrap.has-sum .sum-btn { display: inline-flex; flex: 0 1 auto; min-width: 0; }
+    footer.foot-tight .sum-btn span { overflow: hidden; text-overflow: ellipsis; }
+    footer.foot-tight .sum-btn svg { width: 11px; height: 11px; }
+    .sum-pop { right: auto; width: 260px; }
   }
 
   #cors-banner {
@@ -1006,7 +1029,7 @@
 
   .m-bar, .m-frow, .m-scrim, .m-grab, .m-start-btn { display: none; }
 
-  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
     :root { --ctl-h: 40px; }
     .app { height: 100dvh; }
     html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
@@ -1278,7 +1301,7 @@
     .row-menu button { font-size: 14px; padding: 11px 12px; gap: 11px; }
     .row-menu svg { width: 16px; height: 16px; }
 
-    .split-pane { position: fixed; inset: 0; z-index: 30; flex: none; max-width: none; min-width: 0; border-left: none; background: var(--bg); }
+    .split-pane { flex: 0 0 50%; max-width: none; min-width: 0; }
     .split-head { justify-content: flex-start; gap: 6px; padding: 0 12px 0 6px; min-height: 52px; }
     .split-close { order: -1; padding: 10px; border-radius: 6px; }
     .split-close svg { display: none; }

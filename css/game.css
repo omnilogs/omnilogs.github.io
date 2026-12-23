@@ -68,14 +68,18 @@
   @media (prefers-reduced-motion: reduce) {
     .brand-wrap.mg-hold .logo, .brand-wrap.mg-go .logo { animation: none; }
   }
-  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
     .mg { right: 0; left: 0; margin: 0 auto; bottom: 58px; transform-origin: 50% 100%; }
+  }
+
+  @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px))) {
+    .mg { zoom: var(--ui, 1); width: min(300px, calc((100dvh / var(--ui, 1) - 200px) * 0.714), calc(100vw / var(--ui, 1) - 24px)); }
   }
 
   .mg-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 11px 0 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); color: #b48cff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; flex: none; transition: border-color 0.15s ease, color 0.15s ease; }
   .mg-pill:hover, .mg-pill:focus-visible { border-color: var(--accent-dim); color: #d4b5ff; }
   .mg-pill svg { width: 15px; height: 15px; }
-  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  @media (max-width: 720px), (max-height: 500px) and (pointer: coarse), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
     .status-bar.visible { grid-template-columns: auto 1fr auto auto; }
     .mg-pill { grid-column: 3; grid-row: 1; height: 30px; padding: 0 12px 0 10px; }
     #cancelBtn { grid-column: 4; }

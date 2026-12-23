@@ -1,7 +1,7 @@
 
 (function () {
   const app = document.querySelector('.app');
-  const mq = window.matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse)');
+  const mq = window.matchMedia('(max-width: 720px), (max-height: 500px) and (pointer: coarse), (pointer: coarse) and (hover: none) and (max-width: 1400px)');
   const main = document.getElementById('main');
   const pillText = document.getElementById('mPillText');
   const filterInput = document.getElementById('filter');
