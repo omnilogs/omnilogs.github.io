@@ -73,51 +73,81 @@
   const fdO = fdBrand && fdBrand.querySelector('.fd-o');
   const fdU = fdBrand && fdBrand.querySelector('.fd-u');
   if (fdO && fdU) {
-    [fdO, fdU].forEach(el => {
-      const t = el.textContent;
-      el.textContent = '';
-      Array.from(t).forEach((c, i) => {
-        const l = document.createElement('span');
-        l.className = 'l';
-        l.style.setProperty('--i', i);
-        l.textContent = c;
-        el.appendChild(l);
-      });
-    });
-    fdBrand.style.setProperty('--n', Math.max(fdO.childNodes.length, fdU.childNodes.length));
-    const fdWidth = el => {
-      const r = document.createRange();
-      r.selectNodeContents(el);
-      return Math.ceil(r.getBoundingClientRect().width);
+    const from = fdO.textContent, to = fdU.textContent;
+    const total = from.length + to.length;
+    const desktop = window.matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pos = 0, dir = 0, timer = 0;
+    const textAt = n => n <= from.length ? from.slice(0, from.length - n) : to.slice(0, n - from.length);
+    const draw = grew => {
+      const text = textAt(pos);
+      if (!grew || !text) {
+        fdO.textContent = text;
+        return;
+      }
+      const key = document.createElement('span');
+      key.className = 'fd-k';
+      key.textContent = text.slice(-1);
+      fdO.textContent = text.slice(0, -1);
+      fdO.appendChild(key);
     };
-    const fdMeasure = () => {
-      const a = fdWidth(fdO), b = fdWidth(fdU);
-      if (!a || !b) return;
-      fdBrand.classList.add('fd-nt');
-      fdBrand.style.setProperty('--wo', a + 'px');
-      fdBrand.style.setProperty('--wu', b + 'px');
-      fdBrand.classList.add('fd-split');
-      void fdBrand.offsetWidth;
-      requestAnimationFrame(() => fdBrand.classList.remove('fd-nt'));
+    const widthOf = text => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+      probe.textContent = text;
+      fdBrand.appendChild(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return Math.ceil(width);
     };
-    fdMeasure();
-    if (document.fonts) {
-      if (document.fonts.ready) document.fonts.ready.then(fdMeasure);
-      document.fonts.addEventListener('loadingdone', fdMeasure);
-    }
-    window.addEventListener('load', fdMeasure);
-    window.addEventListener('resize', fdMeasure);
-    let fdEnter = 0, fdTimer = 0;
-    fdBrand.addEventListener('pointerenter', () => {
-      fdEnter = performance.now();
-      if (!fdBrand.classList.contains('fd-split')) fdMeasure();
+    const step = () => {
+      const next = pos + dir;
+      if (next < 0 || next > total) {
+        dir = 0;
+        return;
+      }
+      const grew = textAt(next).length > textAt(pos).length;
+      pos = next;
+      draw(grew);
+      if (pos > 0 && pos < total) timer = setTimeout(step, pos === from.length ? 260 : 75);
+      else dir = 0;
+    };
+    const go = d => {
+      clearTimeout(timer);
+      const midway = pos > 0 && pos < total;
+      const wait = midway ? 0 : d > 0 ? 800 : 300;
+      dir = d;
+      if (calm.matches) {
+        timer = setTimeout(() => {
+          pos = d > 0 ? total : 0;
+          dir = 0;
+          draw(false);
+          fdBrand.style.width = d > 0 ? widthOf(to) + 'px' : '';
+        }, wait);
+        return;
+      }
+      if (!fdBrand.style.width) {
+        fdBrand.style.width = fdBrand.getBoundingClientRect().width + 'px';
+        void fdBrand.offsetWidth;
+      }
+      fdBrand.style.transitionDelay = wait + 'ms';
+      fdBrand.style.width = widthOf(d > 0 ? to : from) + 'px';
+      timer = setTimeout(step, wait);
+    };
+    const reset = () => {
+      clearTimeout(timer);
+      pos = 0;
+      dir = 0;
+      draw(false);
+      fdBrand.style.width = '';
+      fdBrand.style.transitionDelay = '';
+    };
+    fdBrand.addEventListener('pointerenter', () => { if (desktop.matches) go(1); });
+    fdBrand.addEventListener('pointerleave', () => { if (desktop.matches) go(-1); });
+    fdBrand.addEventListener('transitionend', e => {
+      if (e.target === fdBrand && pos === 0 && dir === 0) fdBrand.style.width = '';
     });
-    fdBrand.addEventListener('pointerleave', () => {
-      if (performance.now() - fdEnter < 800 && !fdBrand.classList.contains('fd-back')) return;
-      fdBrand.classList.add('fd-back');
-      clearTimeout(fdTimer);
-      fdTimer = setTimeout(() => fdBrand.classList.remove('fd-back'), 2100);
-    });
+    desktop.addEventListener('change', reset);
   }
 
   const MONTHS = ["January","February","March","April","May","June",
