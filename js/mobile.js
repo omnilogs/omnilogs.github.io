@@ -89,26 +89,29 @@
     }
   }
 
-  function periodLabel() {
+  function pickedSearch() {
     const view = viewSeg.querySelector('.seg-btn.active');
-    const v = view ? view.dataset.view : 'day';
-    if (v === 'year') return ['Year', yearInput.value];
-    if (v === 'month') {
-      const m = parseInt(monthSelect.value, 10);
-      return ['Month', (SHORT[m - 1] || '') + ' ' + yearInput.value];
+    return { channel: channelInput.value, user: usernameInput.value, view: view ? view.dataset.view : 'day', day: dayInput.value, month: monthSelect.value, year: yearInput.value };
+  }
+  function periodLabel(s) {
+    if (s.view === 'year') return ['Year', s.year];
+    if (s.view === 'month') {
+      const m = parseInt(s.month, 10);
+      return ['Month', (SHORT[m - 1] || '') + ' ' + s.year];
     }
-    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayInput.value);
-    return ['Day', mt ? SHORT[parseInt(mt[2], 10) - 1] + ' ' + parseInt(mt[3], 10) + ', ' + mt[1] : dayInput.value];
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.day);
+    return ['Day', mt ? SHORT[parseInt(mt[2], 10) - 1] + ' ' + parseInt(mt[3], 10) + ', ' + mt[1] : s.day];
   }
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
   function sync() {
     const start = !!document.getElementById('bgToggle');
-    const chan = channelInput.value.trim();
+    const shown = window.omniShown || pickedSearch();
+    const chan = shown.channel.trim();
     let html = 'Search logs';
     if (!start && chan) {
-      const pl = periodLabel();
-      const user = usernameInput.value.trim();
+      const pl = periodLabel(shown);
+      const user = shown.user.trim();
       html = '<b>' + esc(chan) + '</b>' + (user ? ' &middot; ' + esc(user) : '') + ' &middot; ' + pl[0] + ' &middot; ' + esc(pl[1]);
     }
     if (html !== lastPill) { pillText.innerHTML = html; lastPill = html; }

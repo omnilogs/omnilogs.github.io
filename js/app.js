@@ -588,6 +588,8 @@
   let idxToGroup = [];
   let loading = false;
   let loadToken = 0;
+  let searchRequest = 0;
+  let shownView = 'day';
 
   let cancelRequested = false;
   let activeAbortController = null;
@@ -2197,7 +2199,7 @@
     dateSpan.innerHTML = `<span class="date">${labelForItem(item)}</span>`;
     left.appendChild(dateSpan);
     const isDayItem = item.day !== null && item.day !== undefined;
-    if (isDayItem || currentUserMode) left.appendChild(createRowMenuBtn(item, !isDayItem || collapsedMode || currentView !== 'day'));
+    if (isDayItem || currentUserMode) left.appendChild(createRowMenuBtn(item, !isDayItem || collapsedMode || shownView !== 'day'));
     else left.appendChild(createRowLinkBtn(item));
     if (splitKey !== null && itemKey(item) === splitKey) header.classList.add('split-active');
 
@@ -2325,7 +2327,7 @@
     container.innerHTML = '';
     const indices = group.indices;
 
-    const isUserYear = currentUserMode && currentView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
+    const isUserYear = currentUserMode && shownView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
 
     if (isUserYear) {
       const idx = indices[0];
@@ -2336,6 +2338,9 @@
       } else if (result && result.status === 'empty') {
         container.innerHTML = `<div class="day-empty-note">No logs recorded for this period.</div>`;
         group.headerRight.textContent = '0 lines';
+      } else if (!result) {
+        container.innerHTML = `<div class="day-empty-note">Loading...</div>`;
+        group.headerRight.textContent = 'loading...';
       } else {
         container.innerHTML = `<div class="day-error-note">Could not load logs.</div>`;
         group.headerRight.textContent = 'error';
@@ -2345,7 +2350,8 @@
 
     const hasLogs = indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
     if (!hasLogs) {
-      container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">No logs for this month</div>`;
+      const pending = indices.some(i => !dayResults[i]);
+      container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">${pending ? 'Loading...' : 'No logs for this month'}</div>`;
     } else {
       buildDayRowsInto(container, indices);
     }
@@ -2412,7 +2418,7 @@
     if (!group) return;
     const indices = group.indices;
 
-    const isUserYear = currentUserMode && currentView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
+    const isUserYear = currentUserMode && shownView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
     if (isUserYear) {
       const idx = indices[0];
       const r = dayResults[idx];
@@ -2443,7 +2449,7 @@
     idxToGroup = new Array(dateList.length).fill(-1);
     const q = filterInput.value.trim();
 
-    const flatMode = currentView === 'day' || (currentUserMode && currentView === 'month') || q;
+    const flatMode = shownView === 'day' || (currentUserMode && shownView === 'month') || q;
 
     if (flatMode) {
       let indicesToRender = [];
@@ -2465,7 +2471,7 @@
 
       if (reverseOrder) indicesToRender.reverse();
 
-      if (currentView === 'year' && !currentUserMode && q) {
+      if (shownView === 'year' && !currentUserMode && q) {
         const monthMap = new Map();
         for (const i of indicesToRender) {
           const item = dateList[i];
@@ -2504,7 +2510,7 @@
     const groupsRaw = buildMonthGroupsFromList(dateList);
 
     let groupsToShow = groupsRaw;
-    if (currentView === 'year' && !currentUserMode) {
+    if (shownView === 'year' && !currentUserMode) {
       const allLoaded = dayResults.every(r => r !== null);
       if (allLoaded) {
         groupsToShow = groupsRaw.filter(g => {
@@ -2526,7 +2532,7 @@
     groupsToShow.forEach((g, gi) => g.indices.forEach(i => idxToGroup[i] = gi));
     monthGroups = new Array(groupsToShow.length);
 
-    const expandDefault = (currentView === 'month' && !currentUserMode);
+    const expandDefault = (shownView === 'month' && !currentUserMode);
 
     const displayOrderGroups = reverseOrder ? groupsToShow.slice().reverse() : groupsToShow;
     displayOrderGroups.forEach(g => {
@@ -2689,6 +2695,10 @@
     return ['That date is in the future. Logs use UTC dates.', 'No logs for future dates.'];
   }
 
+  function markShown(channel, user) {
+    window.omniShown = { channel, user, view: currentView, day: dayInput.value, month: monthSelect.value, year: yearInput.value };
+  }
+
   async function loadRange() {
     logCache.clear();
     filterInput.value = '';
@@ -2703,8 +2713,14 @@
     const rawChannel = rawInput.replace(/^@/, '');
     if (!rawChannel) { channelInput.focus(); return; }
 
+    const request = ++searchRequest;
+    const typedUser = usernameInput.value.trim();
+    if (!loading) statusBar.classList.remove('visible');
+
     const problem = dateProblem();
     if (problem) {
+      markShown(rawInput, typedUser);
+      setLoadButtonLoading(false);
       if (!loading) clearResults();
       showEmptyState(`<div>${problem[0]}</div>`);
       setFooterDone(problem[1]);
@@ -2713,8 +2729,10 @@
 
     setLoadButtonLoading(true);
     await instancesReady;
+    if (request !== searchRequest) return;
 
     if (!INSTANCES.length) {
+      markShown(rawInput, typedUser);
       setLoadButtonLoading(false);
       if (!loading) clearResults();
       showEmptyState(`<div>${NO_INSTANCES_MESSAGE}</div>`);
@@ -2750,7 +2768,9 @@
 
     if (!isId && !manual) {
       const check = await ensureChecked(channel);
+      if (request !== searchRequest) return;
       if (!check || !check.ok) {
+        markShown(rawInput, typedUser);
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
         if (check && !loading) clearResults();
@@ -2763,6 +2783,7 @@
 
     if (userMode && !manual && !isId) {
       await Promise.race([verifyUserAvailability(), new Promise(resolve => setTimeout(resolve, 1500))]);
+      if (request !== searchRequest) return;
     }
 
     let availableInstances;
@@ -2775,6 +2796,7 @@
       progressFill.style.width = '0%';
       progressPct.textContent = '0%';
       availableInstances = (await rankInstancesForId(`id:${channelId}`)).order;
+      if (request !== searchRequest) return;
     } else {
       availableInstances = instanceStatuses
         .map((state, idx) => state === 'available' ? idx : -1)
@@ -2787,6 +2809,7 @@
     }
 
     if (availableInstances.length === 0) {
+      markShown(rawInput, typedUser);
       statusBar.classList.remove('visible');
       loadBtn.disabled = false;
       setLoadButtonLoading(false);
@@ -2899,6 +2922,7 @@
         list = result.list;
         if (invalid || isFuture || list.length === 0) {
           if (invalid) {
+            markShown(rawInput, typedUser);
             loadBtn.disabled = false;
             setLoadButtonLoading(false);
             showEmptyState(`<div>Pick a valid date first.</div>`);
@@ -2955,6 +2979,8 @@
       currentUsername = username;
       currentUserMode = userMode;
       dateList = list;
+      shownView = currentView;
+      markShown(rawInput, typedUser);
       lastSummary = null;
       dayResults = new Array(list.length).fill(null);
       const extraIdx = new Set();
@@ -3297,6 +3323,7 @@
     cancelBtn.style.display = 'none';
     activeAbortController = null;
     setLoadButtonLoading(false);
+    markShown(rawInput, typedUser);
 
     if (cancelRequested) {
       showEmptyState(`<div>Search cancelled.</div>`);
@@ -3333,7 +3360,11 @@
       cancelSearch();
     }
     loadToken++;
+    searchRequest++;
+    channelCheckToken++;
+    inflightCheck = null;
     idCheckToken++;
+    window.omniShown = null;
     clearResults();
     logCache.clear();
     main.innerHTML = '';
@@ -3726,7 +3757,7 @@
 
   function updateDisplayForResult(idx, result) {
     const q = filterInput.value.trim();
-    const flatMode = currentView === 'day' || (currentUserMode && currentView === 'month') || q;
+    const flatMode = shownView === 'day' || (currentUserMode && shownView === 'month') || q;
 
     if (flatMode) {
       if (slotEls[idx]) fillSlotExpanded(slotEls[idx], result, q);
@@ -3735,7 +3766,8 @@
       const gi = idxToGroup[idx];
       if (gi !== undefined && gi >= 0) {
         updateGroupHeader(gi);
-        if (result.status === 'ok' && monthGroups[gi] && monthGroups[gi].expanded) {
+        const group = monthGroups[gi];
+        if (group && group.expanded && (result.status === 'ok' || group.indices.every(i => dayResults[i] && dayResults[i].status !== 'ok'))) {
           rebuildMonthBody(gi);
         }
       }
