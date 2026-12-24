@@ -3449,8 +3449,11 @@
     const list = srcPop.querySelector('.src-list');
     list.textContent = '';
     sourcesInfo.rows.forEach(r => {
-      const row = document.createElement('div');
+      const row = document.createElement('a');
       row.className = 'src-row';
+      row.href = `https://${r.label}`;
+      row.target = '_blank';
+      row.rel = 'noopener noreferrer';
       const dot = document.createElement('span');
       dot.className = 'src-dot';
       const name = document.createElement('span');
