@@ -27,7 +27,7 @@ OmniLogs unifies multiple third-party Twitch log instances together in a single 
  
 ## About
  
-This project is an experiment in building a fully functional web app entirely with AI, using free-tier Claude Sonnet 5 and 5.5 and zero manual programming.
+This project is an experiment in building a fully functional web app entirely with AI, using free-tier Claude Code and zero manual programming.
  
 [Check it out](https://omnilogs.github.io/)!
 
