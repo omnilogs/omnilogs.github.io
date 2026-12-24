@@ -159,7 +159,7 @@
     if (!mq.matches || !pendingLoad) return;
     if (Date.now() - pendingLoad > 15000) { pendingLoad = 0; return; }
     const note = main.querySelector('.empty-state');
-    if (note && /^Fix the channel name above/.test(note.textContent.trim())) { pendingLoad = 0; openSheet(); }
+    if (note && note.querySelector('[data-bad-channel]')) { pendingLoad = 0; openSheet(); }
   }).observe(main, { childList: true });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !(app.classList.contains('m-open') || expandTimer)) return;

@@ -882,6 +882,13 @@
     footer.foot-tight .sum-btn span { overflow: hidden; text-overflow: ellipsis; }
     footer.foot-tight .sum-btn svg { width: 11px; height: 11px; }
     .sum-pop { right: auto; width: 260px; }
+    #cacheBtn, #sizeBtn, .sum-btn, .src-link { position: relative; }
+    #cacheBtn::after, #sizeBtn::after, .sum-btn::after, .src-link::after { content: ""; position: absolute; top: -9px; bottom: -9px; }
+    #cacheBtn::after { left: -14px; right: -7px; }
+    #sizeBtn::after { left: -9px; right: -11px; }
+    .sum-btn::after { left: -7px; right: -4px; }
+    .src-link::after { left: -4px; right: -8px; }
+    .footer-github::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 12px; }
   }
 
   #cors-banner {

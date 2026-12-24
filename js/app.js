@@ -594,6 +594,8 @@
 
   let pendingFilterQuery = null;
   let currentFilterQuery = '';
+  let lastSummary = null;
+  const touchPointer = window.matchMedia('(pointer: coarse)');
 
   function setLoadButtonLoading(state) {
     if (state) {
@@ -1111,12 +1113,12 @@
   const WELCOME_TIPS = [
     ['Psst, try pressing and holding the <b>logo</b>. Something fun might happen.'],
     ['Big load taking a while? Hit <b>Play</b> next to the progress bar for a quick game of Star Drift.'],
-    ['Not into the moving stars? Flip the <b>Animated background</b> switch right above.'],
+    ['Not into the moving background? Flip the <b>Animated background</b> switch right above.'],
     ['Click <b>Animated background</b> right above to pick Stardust, Ripple or Contour.', 'Tap <b>Animated background</b> right above to pick Stardust, Ripple or Contour.'],
     ['After loading, click the <b>...</b> next to a day to download it, copy its link or open the raw logs.', 'After loading, tap the <b>...</b> next to a day to download it, copy its link or open the raw logs.'],
-    ['In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it beside the full list.', 'Turn your device sideways, then in Month or Year view open a day\u2019s <b>...</b> menu and pick <b>split view</b>.'],
+    ['In Month or Year view, open a day\u2019s <b>...</b> menu and pick <b>split view</b> to read it beside the full list.', 'Turn your device sideways, then in Month or Year view open a day\u2019s <b>...</b> menu and pick <b>split view</b>.', 'Make the window wider, then in Month or Year view open a day\u2019s <b>...</b> menu and pick <b>split view</b>.'],
     ['Past days you search are <b>saved for 30 days</b>, so repeat searches open instantly.'],
-    ['After your first search, the <b>database button</b> at the bottom left shows your saved logs and lets you clear them.'],
+    ['Once you\u2019ve loaded a past day, the <b>database button</b> at the bottom left shows your saved logs and lets you clear them.'],
     ['Start typing in the <b>Channel</b> box at the top and suggestions pop up.', 'Tap the <b>magnifier</b> at the top right, then type in Channel to get suggestions.'],
     ['Fill in the <b>User</b> box next to Channel to see only that person\u2019s messages.', 'Tap the <b>magnifier</b> at the top right and add a User to see only their messages.'],
     ['Switch <b>View</b> to Year at the top to scan a whole year of a channel in one go.', 'Set <b>View</b> to Year in the search sheet to scan a whole year in one go.'],
@@ -1136,7 +1138,9 @@
   function tipBodyHtml(withWords) {
     const t = WELCOME_TIPS[tipIdx];
     const f = withWords ? tipWords : (x => x);
-    return `<span class="t-d">${f(t[0])}</span><span class="t-m">${f(t[1] || t[0])}</span>`;
+    let small = t[1] || t[0];
+    if (!touchPointer.matches) small = t[2] || small.replace(/\b([Tt])ap\b/g, (m, c) => c === 'T' ? 'Click' : 'click');
+    return `<span class="t-d">${f(t[0])}</span><span class="t-m">${f(small)}</span>`;
   }
   function nextTip() {
     const prev = tipIdx;
@@ -1172,7 +1176,7 @@
     <div class="w-in">
       <div class="w-title">Search Twitch chat logs across all instances in one place.</div>
       <p class="w-step"><b>1.</b> Enter a channel or ID (like id:123). Add an optional username to see a specific user's messages (leave blank to show all logs in the channel).</p>
-      <p class="w-step"><b>2.</b> Choose your view (Day, Month, Year) and click LOAD.</p>
+      <p class="w-step"><b>2.</b> Choose your view (Day, Month, Year) and ${touchPointer.matches ? 'tap' : 'click'} LOAD.</p>
       <p class="w-step"><b>3.</b> OmniLogs picks the best instances for every search and combines their logs for you.</p>
       <p class="w-step"><b>4.</b> Use the <span class="t-d">filter box</span><span class="t-m">filter button</span> to search within the logs.</p>
       <div class="w-ready">Ready? <span class="cursor-pulse"></span></div>
@@ -2610,10 +2614,11 @@
         if (r && r.status === 'ok' && r.lines) matchCount += matchIndexes(r.lines, q).length;
       }
     }
-    setFooterDone(`${currentChannel}: ${plural(loadedDays, 'day')} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true, {
+    const unit = dateList.some(d => d && d.day) ? 'day' : 'month';
+    setFooterDone(`${currentChannel}: ${plural(loadedDays, unit)} loaded, ${plural(matchCount, 'line')} ${matchCount === 1 ? 'matches' : 'match'} the filter "${query}".`, true, {
       short: `${fmtNum(matchCount)} matching ${matchCount === 1 ? 'line' : 'lines'}`,
       title: 'Filter results',
-      rows: [['Channel', currentChannel], ['Filter', query], ['Days loaded', fmtNum(loadedDays)], ['Matching lines', fmtNum(matchCount)]]
+      rows: [['Channel', currentChannel], ['Filter', query], [unit === 'day' ? 'Days loaded' : 'Months loaded', fmtNum(loadedDays)], ['Matching lines', fmtNum(matchCount)]]
     });
   }
 
@@ -2643,18 +2648,11 @@
   });
 
   function updateFooterAfterRender() {
-    if (!dateList.length) {
+    if (!dateList.length || !lastSummary) {
       setFooterDone('No logs loaded yet.');
       return;
     }
-    const totalDays = dateList.length;
-    const loaded = dayResults.filter(r => r && r.status === 'ok').length;
-    const totalLines = dayResults.reduce((sum, r) => r && r.status === 'ok' ? sum + r.lines.length : sum, 0);
-    setFooterDone(`${currentChannel}: ${loaded}/${totalDays} days loaded, ${plural(totalLines, 'line')}.`, true, {
-      short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
-      title: 'Loaded logs',
-      rows: [['Channel', currentChannel], ['Days loaded', `${loaded} of ${totalDays}`], ['Lines', fmtNum(totalLines)]]
-    });
+    setFooterDone(lastSummary.text, true, lastSummary.info);
   }
 
   function cancelSearch() {
@@ -2671,6 +2669,26 @@
 
   cancelBtn.addEventListener('click', cancelSearch);
 
+  function clearResults() {
+    dateList = [];
+    dayResults = [];
+    slotEls = [];
+    monthGroups = [];
+    idxToGroup = [];
+    lastSummary = null;
+    filterInput.disabled = true;
+  }
+
+  function dateProblem() {
+    const invalid = ['Pick a valid date first.', 'No valid date selected.'];
+    const spec = currentPeriodSpec();
+    if (!spec || (spec.view !== 'day' && !/^\d{4}$/.test(yearInput.value))) return invalid;
+    const today = getUTCToday();
+    const start = utcMidnight(spec.y, spec.m || 1, spec.d || 1);
+    if (start <= utcMidnight(today.year, today.month, today.day)) return null;
+    return ['That date is in the future. Logs use UTC dates.', 'No logs for future dates.'];
+  }
+
   async function loadRange() {
     logCache.clear();
     filterInput.value = '';
@@ -2685,8 +2703,24 @@
     const rawChannel = rawInput.replace(/^@/, '');
     if (!rawChannel) { channelInput.focus(); return; }
 
+    const problem = dateProblem();
+    if (problem) {
+      if (!loading) clearResults();
+      showEmptyState(`<div>${problem[0]}</div>`);
+      setFooterDone(problem[1]);
+      return;
+    }
+
     setLoadButtonLoading(true);
     await instancesReady;
+
+    if (!INSTANCES.length) {
+      setLoadButtonLoading(false);
+      if (!loading) clearResults();
+      showEmptyState(`<div>${NO_INSTANCES_MESSAGE}</div>`);
+      setFooterDone('No instances available.');
+      return;
+    }
 
     let isId = false;
     let channelId = null;
@@ -2719,7 +2753,8 @@
       if (!check || !check.ok) {
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
-        showEmptyState(`<div>Fix the channel name above before loading. The error is shown under the field.</div>`);
+        if (check && !loading) clearResults();
+        showEmptyState(`<div data-bad-channel>Fix the channel name before loading. The error is shown under the Channel box.</div>`);
         setFooterDone('Channel not found on any instance.');
         filterInput.disabled = true;
         return;
@@ -2734,6 +2769,7 @@
     if (manual) {
       availableInstances = [manualIdx];
     } else if (isId) {
+      statusBar.dataset.result = 'stopped';
       statusBar.classList.add('visible');
       statusText.textContent = 'Checking instances...';
       progressFill.style.width = '0%';
@@ -2754,6 +2790,7 @@
       statusBar.classList.remove('visible');
       loadBtn.disabled = false;
       setLoadButtonLoading(false);
+      if (!loading) clearResults();
       showEmptyState(`<div>No instance has logs for this channel. Check the channel name.</div>`);
       setFooterDone('No instance has this channel.');
       filterInput.disabled = true;
@@ -2773,11 +2810,13 @@
     cancelBtn.textContent = 'Cancel';
     setControlsDisabled(true);
     reverseBtn.disabled = true;
+    const urlChannel = isId ? rawChannel : channel;
+    statusBar.dataset.result = 'stopped';
     statusBar.classList.add('visible');
     statusText.textContent = 'Scanning instances...';
     progressFill.style.width = '0%';
     progressPct.textContent = '0%';
-    setFooterLoading(0, 0, 0);
+    setFooterLoading(0, 0, 0, urlChannel);
 
     hasSearched = true;
     searchedChannel = normalizedChannelInput();
@@ -2800,7 +2839,6 @@
 
     let success = false;
     let finalInProgressNote = '';
-    const urlChannel = isId ? rawChannel : channel;
 
     for (const instanceIdx of orderedInstances) {
       if (myLoadToken !== loadToken) return;
@@ -2917,6 +2955,7 @@
       currentUsername = username;
       currentUserMode = userMode;
       dateList = list;
+      lastSummary = null;
       dayResults = new Array(list.length).fill(null);
       const extraIdx = new Set();
       if (extraKeys.size) {
@@ -2935,7 +2974,7 @@
       statusText.textContent = `Loading ${urlChannel} from ${instance.label}`;
       progressFill.style.width = '0%';
       progressPct.textContent = '0%';
-      setFooterLoading(0, total, 0);
+      setFooterLoading(0, total, 0, urlChannel);
 
       renderMain();
 
@@ -3007,7 +3046,7 @@
           statusText.textContent = `Loading ${urlChannel} from ${passLabel} (${done} / ${total})`;
           progressPct.textContent = `${pct}%`;
           progressFill.style.width = `${pct}%`;
-          setFooterLoading(done, total, okBase + okSoFar);
+          setFooterLoading(done, total, okBase + okSoFar, urlChannel);
         };
 
         const runRound = async (items, lastRound) => {
@@ -3197,6 +3236,7 @@
         success = true;
         finalInProgressNote = inProgressNote || '';
         const who = userMode ? `${username} in ${urlChannel}` : urlChannel;
+        const unit = list.some(d => d && d.day) ? 'day' : 'month';
         {
           const srcCounts = new Map();
           dayResults.forEach(r => { if (r && r.status === 'ok') { const k = r._src || instance.label; srcCounts.set(k, (srcCounts.get(k) || 0) + 1); } });
@@ -3204,15 +3244,20 @@
           srcCounts.forEach((n, l) => { if (!allLabels.includes(l)) allLabels.push(l); });
           let srcRows = allLabels.map(l => ({ label: l, n: srcCounts.get(l) || 0 })).filter(r => r.n > 0);
           if (!srcRows.length) srcRows = usedLabels.map(l => ({ label: l, n: 0 }));
-          sourcesInfo = { rows: srcRows, unit: list.some(d => d && d.day) ? 'day' : 'month', saved: dayResults.filter(r => r && r.status === 'ok' && r._cached).length };
+          sourcesInfo = { rows: srcRows, unit, saved: dayResults.filter(r => r && r.status === 'ok' && r._cached).length };
         }
-        setFooterDone(`${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`, true, {
-          short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
-          title: label,
-          rows: [['Channel', urlChannel], ...(userMode ? [['User', username]] : []), [`${list.some(d => d && d.day) ? 'Days' : 'Months'} with logs`, `${okDays} of ${total}`], ['Lines', fmtNum(totalLines)]],
-          failed: failedDays ? `${plural(failedDays, 'day')} could not be loaded from any instance right now and will be retried on your next search.` : '',
-          note: finalInProgressNote
-        });
+        lastSummary = {
+          text: `${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`,
+          info: {
+            short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
+            title: label,
+            rows: [['Channel', urlChannel], ...(userMode ? [['User', username]] : []), [`${unit === 'day' ? 'Days' : 'Months'} with logs`, `${okDays} of ${total}`], ['Lines', fmtNum(totalLines)]],
+            failed: failedDays ? `${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : '',
+            note: finalInProgressNote
+          }
+        };
+        setFooterDone(lastSummary.text, true, lastSummary.info);
+        statusBar.dataset.result = 'ok';
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
         setInstanceState(instanceIdx, 'available');
@@ -3257,12 +3302,7 @@
       showEmptyState(`<div>Search cancelled.</div>`);
       setFooterDone('Cancelled.');
       loadBtn.disabled = false;
-      dateList = [];
-      dayResults = [];
-      slotEls = [];
-      monthGroups = [];
-      idxToGroup = [];
-      filterInput.disabled = true;
+      clearResults();
       return;
     }
 
@@ -3294,11 +3334,7 @@
     }
     loadToken++;
     idCheckToken++;
-    dateList = [];
-    dayResults = [];
-    slotEls = [];
-    monthGroups = [];
-    idxToGroup = [];
+    clearResults();
     logCache.clear();
     main.innerHTML = '';
     showEmptyState(welcomeHtml());
@@ -3338,6 +3374,13 @@
     loadBtn.disabled = false;
     setLoadButtonLoading(false);
     statusBar.classList.remove('visible');
+    try {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      history.replaceState(null, '', url.toString());
+    } catch (e) {
+    }
   });
 
   loadBtn.addEventListener('click', loadRange);
@@ -3401,6 +3444,7 @@
     const open = srcPop.hidden;
     srcPop.hidden = !open;
     srcBtn.setAttribute('aria-expanded', String(open));
+    if (open) placeFootPop(srcPop, srcBtn);
   });
   document.addEventListener('click', e => {
     if (!srcPop.hidden && !srcPop.contains(e.target) && !srcBtn.contains(e.target)) closeSources();
@@ -3628,19 +3672,19 @@
     closeCachePop();
     sumPop.hidden = !open;
     sumBtn.setAttribute('aria-expanded', String(open));
-    if (open) placeSumPop();
+    if (open) placeFootPop(sumPop, sumBtn);
   });
   document.addEventListener('click', e => {
     if (!sumPop.hidden && !sumPop.contains(e.target) && !sumBtn.contains(e.target)) closeSummary();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSummary(); });
   srcBtn.addEventListener('click', () => closeSummary());
-  function setFooterLoading(completed, total, ok) {
+  function setFooterLoading(completed, total, ok, name) {
     sourcesInfo = null;
     syncSources(false);
     setSummaryInfo(null);
     summaryPulse.style.display = 'inline-block';
-    summaryText.textContent = `Loading ${currentChannel}... ${completed}/${total} fetched (${ok} with logs so far)`;
+    summaryText.textContent = `Loading ${name}... ${completed}/${total} fetched (${ok} with logs so far)`;
     queueMicrotask(fitFooter);
   }
   function setFooterDone(text, withSources, info) {
@@ -3651,13 +3695,13 @@
     queueMicrotask(fitFooter);
   }
 
-  function placeSumPop() {
-    sumPop.style.left = '';
+  function placeFootPop(pop, btn) {
+    pop.style.left = '';
     if (!window.omniSize.desk.matches) return;
     const z = window.omniSize.scale;
-    const foot = sumPop.parentElement.getBoundingClientRect();
-    const b = sumBtn.getBoundingClientRect();
-    sumPop.style.left = Math.max(12, Math.min((b.left - foot.left) / z - 4, foot.width / z - sumPop.offsetWidth - 12)) + 'px';
+    const foot = pop.parentElement.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    pop.style.left = Math.max(12, Math.min((b.left - foot.left) / z - 4, foot.width / z - pop.offsetWidth - 12)) + 'px';
   }
   function fitFooter() {
     const foot = sumWrap.parentElement;
@@ -3666,9 +3710,10 @@
     const desk = window.omniSize.desk.matches;
     if (desk && (clipped() || foot.scrollWidth > foot.clientWidth)) foot.classList.add('foot-tight');
     summaryText.title = desk && clipped() ? summaryText.textContent : '';
+    if (!srcPop.hidden) placeFootPop(srcPop, srcBtn);
     if (sumPop.hidden) return;
     if (sumBtn.offsetParent === null) closeSummary();
-    else placeSumPop();
+    else placeFootPop(sumPop, sumBtn);
   }
   window.addEventListener('resize', fitFooter);
   window.addEventListener('omnisize', () => {

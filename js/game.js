@@ -383,7 +383,7 @@
       barEl.style.width = fillEl.style.width || '0%';
       root.dataset.load = 'loading';
     } else if (wasLoading) {
-      const stopped = /cancel|not found|no instance|no valid|no logs found/i.test(summaryEl.textContent);
+      const stopped = statusBar.dataset.result !== 'ok';
       statEl.textContent = stopped ? 'Loading stopped' : 'Logs loaded';
       barEl.style.width = stopped ? barEl.style.width : '100%';
       root.dataset.load = stopped ? 'stopped' : 'done';

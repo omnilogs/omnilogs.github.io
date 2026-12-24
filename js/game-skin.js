@@ -75,7 +75,7 @@ window.__mgSkin = (function () {
   function label(k) { return LABEL[k]; }
 
   function mgTouchUi() {
-    return window.matchMedia('(max-width: 720px), (pointer: coarse)').matches;
+    return window.matchMedia('(pointer: coarse)').matches;
   }
 
   function text(c, s, x, y, size, weight, color, align) {
@@ -1091,12 +1091,12 @@ window.__mgSkin = (function () {
           if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 100, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
           text(c, 'Top 10', a.W / 2, 128, 12, 600, '#d4b5ff');
           rows(c, g, a, best, 140, 26, 17);
-          text(c, 'Tap to drift again', a.W / 2, 364, 13, 500, '#b48cff');
+          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click to drift again', a.W / 2, 364, 13, 500, '#b48cff');
         } else {
           text(c, String(g.score), a.W / 2, 166, 56, 300, '#d4b5ff');
           text(c, 'Best ' + best, a.W / 2, 214, 12.5, 400, '#8b8b96');
           if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 238, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
-          text(c, 'Tap to drift again', a.W / 2, 266, 13, 500, '#b48cff');
+          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click to drift again', a.W / 2, 266, 13, 500, '#b48cff');
         }
       }
     }
