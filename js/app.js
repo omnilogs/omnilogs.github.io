@@ -2253,6 +2253,7 @@
   }
 
   function fillSlotExpanded(slot, result, filterQuery) {
+    slot.result = result;
     if (!result || result.status !== 'ok') {
       slot.headerRight.className = 'meta';
       slot.headerRight.textContent = 'loading...';
@@ -2311,11 +2312,18 @@
   function buildDayRowsInto(container, indices) {
     const okIndices = indices.filter(i => dayResults[i] && dayResults[i].status === 'ok');
     const order = reverseOrder ? okIndices.slice().reverse() : okIndices;
+    const kept = new Set(order.map(i => slotEls[i] && slotEls[i].el));
+    Array.from(container.children).forEach(el => { if (!kept.has(el)) el.remove(); });
+    let next = container.firstChild;
     order.forEach(i => {
+      if (slotEls[i] && slotEls[i].el.parentNode === container) {
+        next = slotEls[i].el.nextSibling;
+        return;
+      }
       const slot = buildSkeletonBlock(dateList[i], true);
       attachCollapseHandler(slot, i);
       slotEls[i] = slot;
-      container.appendChild(slot.el);
+      container.insertBefore(slot.el, next);
       if (dayResults[i]) fillSlotCollapsed(slot, dayResults[i]);
     });
   }
@@ -2324,7 +2332,6 @@
     const group = monthGroups[gi];
     if (!group || !group.expanded) return;
     const container = group.bodyContainer;
-    container.innerHTML = '';
     const indices = group.indices;
 
     const isUserYear = currentUserMode && shownView === 'year' && indices.length === 1 && dateList[indices[0]] && dateList[indices[0]].day === null;
@@ -2332,6 +2339,9 @@
     if (isUserYear) {
       const idx = indices[0];
       const result = dayResults[idx];
+      if (result && result === group.renderedResult) return;
+      group.renderedResult = result;
+      container.innerHTML = '';
       if (result && result.status === 'ok' && result.lines && result.lines.length) {
         renderDayBody(container, result.lines, '');
         group.headerRight.textContent = plural(result.lines.length, 'line');
@@ -2392,6 +2402,7 @@
     el.appendChild(bodyContainer);
 
     const state = { 
+      key: g.key,
       el, 
       headerRight: right, 
       chevronEl: chevron, 
@@ -2441,7 +2452,28 @@
       : `loading... ${doneCount}/${indices.length}`;
   }
 
-  function renderMain() {
+  function finishRender() {
+    if (filterInput.value.trim()) { renderMain(); return; }
+    if (shownView === 'day' || (currentUserMode && shownView === 'month')) {
+      slotEls.forEach((slot, i) => { if (slot && slot.result !== dayResults[i]) fillSlotExpanded(slot, dayResults[i], ''); });
+      return;
+    }
+    if (shownView === 'year' && !currentUserMode) {
+      idxToGroup.fill(-1);
+      monthGroups = monthGroups.filter(group => {
+        const hasLogs = group.indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
+        if (!hasLogs) group.el.remove();
+        return hasLogs;
+      });
+      monthGroups.forEach((group, gi) => group.indices.forEach(i => idxToGroup[i] = gi));
+    }
+    monthGroups.forEach((_, gi) => {
+      updateGroupHeader(gi);
+      rebuildMonthBody(gi);
+    });
+  }
+
+  function renderMain(openMonths) {
     refreshSplit();
     main.innerHTML = '';
     slotEls = new Array(dateList.length).fill(null);
@@ -2537,10 +2569,11 @@
     const displayOrderGroups = reverseOrder ? groupsToShow.slice().reverse() : groupsToShow;
     displayOrderGroups.forEach(g => {
       const gi = groupsToShow.indexOf(g);
-      const state = buildMonthGroupBox(g, expandDefault);
+      const open = openMonths && openMonths.has(g.key) ? openMonths.get(g.key) : expandDefault;
+      const state = buildMonthGroupBox(g, open);
       monthGroups[gi] = state;
       main.appendChild(state.el);
-      if (expandDefault && state.expanded) {
+      if (open) {
         setTimeout(() => {
           if (state.expanded) {
             rebuildMonthBody(gi);
@@ -2861,6 +2894,7 @@
     const searchInstances = INSTANCES;
 
     let success = false;
+    let drawn = false;
     let finalInProgressNote = '';
 
     for (const instanceIdx of orderedInstances) {
@@ -3002,7 +3036,8 @@
       progressPct.textContent = '0%';
       setFooterLoading(0, total, 0, urlChannel);
 
-      renderMain();
+      renderMain(drawn ? new Map(monthGroups.map(g => [g.key, g.expanded])) : null);
+      drawn = true;
 
       let fatalNetworkError = null;
       const CONCURRENCY = 8;
@@ -3298,7 +3333,7 @@
         }
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
-        renderMain();
+        finishRender();
         loading = false;
         setControlsDisabled(false);
         reverseBtn.disabled = false;
