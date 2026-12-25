@@ -597,6 +597,7 @@
   let pendingFilterQuery = null;
   let currentFilterQuery = '';
   let lastSummary = null;
+  let loadedSearch = null;
   const touchPointer = window.matchMedia('(pointer: coarse)');
 
   function setLoadButtonLoading(state) {
@@ -2447,9 +2448,19 @@
       if (r) { doneCount++; if (r.status === 'ok') { okCount++; lineTotal += r.lines.length; } }
     });
     const allDone = doneCount === indices.length;
-    group.headerRight.textContent = allDone
-      ? `${okCount}/${indices.length} days, ${plural(lineTotal, 'line')}`
-      : `loading... ${doneCount}/${indices.length}`;
+    const stopped = indices.some(i => dayResults[i] && dayResults[i].status === 'skipped');
+    group.headerRight.textContent = !allDone
+      ? `loading... ${doneCount}/${indices.length}`
+      : stopped
+      ? `${plural(okCount, 'day')} loaded, ${plural(lineTotal, 'line')}`
+      : `${okCount}/${indices.length} days, ${plural(lineTotal, 'line')}`;
+  }
+
+  function keepsYearMonth(indices) {
+    return indices.some(i => {
+      const r = dayResults[i];
+      return !!r && (r.status === 'ok' || (currentUserMode && r.status === 'error'));
+    });
   }
 
   function finishRender() {
@@ -2458,12 +2469,12 @@
       slotEls.forEach((slot, i) => { if (slot && slot.result !== dayResults[i]) fillSlotExpanded(slot, dayResults[i], ''); });
       return;
     }
-    if (shownView === 'year' && !currentUserMode) {
+    if (shownView === 'year') {
       idxToGroup.fill(-1);
       monthGroups = monthGroups.filter(group => {
-        const hasLogs = group.indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
-        if (!hasLogs) group.el.remove();
-        return hasLogs;
+        const keep = keepsYearMonth(group.indices);
+        if (!keep) group.el.remove();
+        return keep;
       });
       monthGroups.forEach((group, gi) => group.indices.forEach(i => idxToGroup[i] = gi));
     }
@@ -2542,15 +2553,10 @@
     const groupsRaw = buildMonthGroupsFromList(dateList);
 
     let groupsToShow = groupsRaw;
-    if (shownView === 'year' && !currentUserMode) {
+    if (shownView === 'year') {
       const allLoaded = dayResults.every(r => r !== null);
       if (allLoaded) {
-        groupsToShow = groupsRaw.filter(g => {
-          return g.indices.some(i => {
-            const r = dayResults[i];
-            return r && r.status === 'ok' && r.lines && r.lines.length > 0;
-          });
-        });
+        groupsToShow = groupsRaw.filter(g => keepsYearMonth(g.indices));
         if (groupsToShow.length === 0 && groupsRaw.length > 0) {
           main.innerHTML = `<div class="empty-state">No logs found for this year.</div>`;
           setFooterDone('No logs found for this year.');
@@ -3015,6 +3021,7 @@
       dateList = list;
       shownView = currentView;
       markShown(rawInput, typedUser);
+      loadedSearch = window.omniShown;
       lastSummary = null;
       dayResults = new Array(list.length).fill(null);
       const extraIdx = new Set();
@@ -3181,15 +3188,17 @@
       }
 
       if (myLoadToken !== loadToken) return;
-      if (cancelRequested) break;
+      if (cancelRequested && !hasLoadedLogs()) break;
 
-      dayResults = dayResults.map(r => r || { status: 'error', raw: '', lines: [], message: 'did not finish loading' });
+      dayResults = dayResults.map(r => r || (cancelRequested
+        ? { status: 'skipped', raw: '', lines: [] }
+        : { status: 'error', raw: '', lines: [], message: 'did not finish loading' }));
 
       let okDays = dayResults.filter(r => r.status === 'ok').length;
       let failedDays = dayResults.filter(r => r.status === 'error').length;
       const usedLabels = [instance.label];
 
-      if (!manual && okDays > 0) {
+      if (!manual && okDays > 0 && !cancelRequested) {
         const canServeItem = (fillIdx, item) => {
           const ch = normalizedChannelInput();
           let rec = availCache.get(availKey(searchInstances[fillIdx].host, ch, ''));
@@ -3239,13 +3248,11 @@
           okDays = dayResults.filter(r => r.status === 'ok').length;
           failedDays = dayResults.filter(r => r.status === 'error').length;
         }
-        if (cancelRequested) break;
-        if (fallbackOrder.length) {
+        if (fallbackOrder.length && !cancelRequested) {
           const left = queueOrder.filter(i => dayResults[i].status === 'error');
           if (left.length) {
             await runPass(host, instance.label, left, total - left.length, okDays, false, 1, false);
             if (myLoadToken !== loadToken) return;
-            if (cancelRequested) break;
             okDays = dayResults.filter(r => r.status === 'ok').length;
             failedDays = dayResults.filter(r => r.status === 'error').length;
           }
@@ -3291,6 +3298,8 @@
         }
       }
 
+      okDays = dayResults.filter(r => r.status === 'ok').length;
+      failedDays = dayResults.filter(r => r.status === 'error').length;
       const totalLines = dayResults.reduce((sum, r) => r.status === 'ok' ? sum + r.lines.length : sum, 0);
 
       if (okDays > 0) {
@@ -3307,18 +3316,23 @@
           if (!srcRows.length) srcRows = usedLabels.map(l => ({ label: l, n: 0 }));
           sourcesInfo = { rows: srcRows, unit, saved: dayResults.filter(r => r && r.status === 'ok' && r._cached).length };
         }
-        lastSummary = {
+        const rows = [['Channel', urlChannel], ...(userMode ? [['User', username]] : []), [`${unit === 'day' ? 'Days' : 'Months'} with logs`, cancelRequested ? `${okDays} loaded` : `${okDays} of ${total}`], ['Lines', fmtNum(totalLines)]];
+        const short = `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`;
+        lastSummary = cancelRequested ? {
+          text: `${who}, ${label}: cancelled, showing ${plural(okDays, unit)} with logs, ${plural(totalLines, 'line')}.`,
+          info: { short, title: label, rows, failed: '', note: 'Cancelled before it finished. Search again to load the rest.' }
+        } : {
           text: `${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`,
           info: {
-            short: `${fmtNum(totalLines)} ${totalLines === 1 ? 'line' : 'lines'}`,
+            short,
             title: label,
-            rows: [['Channel', urlChannel], ...(userMode ? [['User', username]] : []), [`${unit === 'day' ? 'Days' : 'Months'} with logs`, `${okDays} of ${total}`], ['Lines', fmtNum(totalLines)]],
+            rows,
             failed: failedDays ? `${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : '',
             note: finalInProgressNote
           }
         };
         setFooterDone(lastSummary.text, true, lastSummary.info);
-        statusBar.dataset.result = 'ok';
+        if (!cancelRequested) statusBar.dataset.result = 'ok';
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
         setInstanceState(instanceIdx, 'available');
@@ -3412,6 +3426,7 @@
     manualPick = null;
     hasSearched = false;
     searchedChannel = '';
+    loadedSearch = null;
     updateAutoUi();
     autoSwitchNote.style.display = 'none';
     corsBanner.classList.remove('visible');
@@ -3448,6 +3463,20 @@
     } catch (e) {
     }
   });
+
+  function restoreSearch(search) {
+    if (channelInput.value.trim() !== search.channel) {
+      suggestMute = true;
+      channelInput.value = search.channel;
+      channelInput.dispatchEvent(new Event('input', { bubbles: true }));
+      suggestMute = false;
+    }
+    usernameInput.value = search.user;
+    setView(search.view);
+    dayInput.value = search.day;
+    monthSelect.value = search.month;
+    yearInput.value = search.year;
+  }
 
   loadBtn.addEventListener('click', loadRange);
   usernameInput.addEventListener('input', () => {
@@ -3606,7 +3635,7 @@
     document.getElementById('cacheEntries').textContent = String(st.days);
     document.getElementById('cacheChannels').textContent = String(st.channels);
     renderChanList(st.channels);
-    cacheReload.disabled = loading || !hasSearched || !currentChannel;
+    cacheReload.disabled = loading || !hasSearched || !loadedSearch;
     cacheClear.disabled = st.days === 0 && !st.error;
     const note = document.getElementById('cacheNote');
     const errText = { write: 'Could not save logs', delete: 'Could not clear saved logs', reset: 'Could not clear saved logs' };
@@ -3646,7 +3675,9 @@
     if (cacheReload.disabled) return;
     closeCachePop();
     const c = currentChannel;
+    const shown = loadedSearch;
     await logStore.clearChannel(cacheChannelKey(isIdInput(c) ? 'channelid' : 'channel', isIdInput(c) ? extractId(c) : c));
+    restoreSearch(shown);
     loadRange();
   });
 
