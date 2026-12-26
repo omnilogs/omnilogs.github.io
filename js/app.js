@@ -189,6 +189,8 @@
   const availCache = new Map();
   const hostLatency = new Map();
   const listUnsupported = new Set();
+  const rangeHosts = new Set();
+  const canCheckRange = res => (res.headers.get('x-rustlog-capabilities') || '').split(',').includes('arbitrary-range-query');
   const idListUnsupported = new Set();
   const listMiss = new Set();
   let availChannel = '';
@@ -269,6 +271,7 @@
     if (user) url += isIdInput(user) ? `&userid=${encodeURIComponent(extractId(user))}` : `&user=${encodeURIComponent(user)}`;
     try {
       const res = await fetchWithTimeout(url, 8000);
+      if (canCheckRange(res)) rangeHosts.add(host);
       if (res.status === 405 || res.status === 501) { (isIdChannel ? idListUnsupported : listUnsupported).add(host); return fail('noreport'); }
       if (res.status === 404) {
         let body = null;
@@ -1857,6 +1860,21 @@
     }
   }
 
+  async function rangeIsEmpty(host, channel, spec, abortSignal) {
+    const monthly = spec.view === 'month';
+    const from = new Date(Date.UTC(spec.y, monthly ? spec.m - 1 : 0, 1)).toISOString();
+    const to = new Date(Date.UTC(monthly ? spec.y : spec.y + 1, monthly ? spec.m : 0, 1)).toISOString();
+    const path = isIdInput(channel) ? `channelid/${encodeURIComponent(extractId(channel))}` : `channel/${encodeURIComponent(channel)}`;
+    try {
+      const res = await fetchWithTimeout(`https://${host}/${path}?from=${from}&to=${to}`, 8000, abortSignal, { cache: 'no-store' });
+      notePressure(host, res.status);
+      if (res.body) res.body.cancel().catch(() => {});
+      return res.status === 404 && canCheckRange(res);
+    } catch (_) {
+      return false;
+    }
+  }
+
   let logCache = new Map();
 
   function filterLinesByDay(lines, targetYear, targetMonth, targetDay) {
@@ -2956,6 +2974,13 @@
     let drawn = false;
     let finalInProgressNote = '';
 
+    const rangeChecks = new Map();
+    const checkRange = (idx, spec) => {
+      const checkHost = searchInstances[idx].host;
+      if (!rangeChecks.has(checkHost)) rangeChecks.set(checkHost, rangeIsEmpty(checkHost, urlChannel, spec, activeAbortController.signal));
+      return rangeChecks.get(checkHost);
+    };
+
     for (const instanceIdx of orderedInstances) {
       if (myLoadToken !== loadToken) return;
       if (cancelRequested) break;
@@ -3060,6 +3085,31 @@
         }
       }
 
+      const skipIdx = new Set();
+      if (!useIndex && !userMode && currentView !== 'day' && rangeHosts.has(searchInstances[instanceIdx].host)) {
+        const spec = currentPeriodSpec();
+        const t = getUTCToday();
+        const yesterday = Date.UTC(t.year, t.month - 1, t.day - 1);
+        const dayPath = isIdInput(urlChannel) ? `channelid|${extractId(urlChannel)}` : `channel|${urlChannel}`;
+        await logStore.ready();
+        if (myLoadToken !== loadToken) return;
+        if (cancelRequested) break;
+        const older = [];
+        list.forEach((d, i) => {
+          if (Date.UTC(d.year, d.month - 1, d.day) < yesterday && !logStore.has(`d|${dayPath}|${d.year}-${d.month}-${d.day}`)) older.push(i);
+        });
+        if (spec && older.length) {
+          orderedInstances.slice(orderedInstances.indexOf(instanceIdx)).forEach(idx => {
+            if (!rangeHosts.has(searchInstances[idx].host)) return;
+            const rec = availCache.get(availKey(searchInstances[idx].host, normalizedChannelInput(), ''));
+            if (!rec || rec.state !== 'ok' || !periodMatches(rec, spec)) checkRange(idx, spec);
+          });
+          if (await checkRange(instanceIdx, spec)) older.forEach(i => skipIdx.add(i));
+        }
+        if (myLoadToken !== loadToken) return;
+        if (cancelRequested) break;
+      }
+
       if (instanceIdx !== selectedInstanceIdx) {
         selectInstance(instanceIdx);
         autoSwitchNote.textContent = `Trying ${instance.label}...`;
@@ -3077,15 +3127,13 @@
       loadedSearch = window.omniShown;
       lastSummary = null;
       dayResults = new Array(list.length).fill(null);
-      const extraIdx = new Set();
+      const extraIdx = new Set(skipIdx);
       if (extraKeys.size) {
         list.forEach((d, i) => {
-          if (extraKeys.has(d.year * 10000 + d.month * 100 + d.day)) {
-            extraIdx.add(i);
-            dayResults[i] = { status: 'empty', raw: '', lines: [] };
-          }
+          if (extraKeys.has(d.year * 10000 + d.month * 100 + d.day)) extraIdx.add(i);
         });
       }
+      extraIdx.forEach(i => { dayResults[i] = { status: 'empty', raw: '', lines: [] }; });
       currentLabel = instance.label;
       corsHost.textContent = instance.host;
       corsBanner.classList.remove('visible');
@@ -3232,7 +3280,7 @@
 
       try {
         const mainQueue = extraIdx.size ? queueOrder.filter(i => !extraIdx.has(i)) : queueOrder;
-        await runPass(host, instance.label, mainQueue, 0, 0, false, fallbackOrder.length ? 2 : 3, fallbackOrder.length > 0);
+        await runPass(host, instance.label, mainQueue, skipIdx.size, 0, false, fallbackOrder.length ? 2 : 3, fallbackOrder.length > 0);
       } catch (err) {
         if (err.name === 'AbortError' && cancelRequested) {
         } else {
