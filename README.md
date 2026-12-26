@@ -6,8 +6,6 @@
 
 # OmniLogs
  
-</div>
- 
 OmniLogs unifies multiple third-party Twitch log instances together in a single place, so you can search chat logs without hopping between sites.
  
 ## Highlights
@@ -21,8 +19,10 @@ OmniLogs unifies multiple third-party Twitch log instances together in a single 
 - Split view to read a day next to the results list
 - Open raw logs as plain text in a new tab, or download them as a file
 - Shareable links to any channel, user and date
+- Finished days are saved in your browser for up to 30 days, so repeat searches load faster and ask the instances less
+- Size setting on desktop, from 100% to 200%
 - Animated backgrounds (Stardust, Ripple and Contour) that react to your cursor or touch
-- Star Drift, a small hidden mini game you can play while logs load, with an anonymous top 10 scoreboard
+- Star Drift, a small mini game to play while logs load, with an anonymous top 10 scoreboard
 - Mobile-friendly layout
  
 ## About

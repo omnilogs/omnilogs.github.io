@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://logs.zonian.dev" crossorigin>
 <link rel="dns-prefetch" href="https://logs.zonian.dev">
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
 <script>(function () { if (/[?&]raw=/.test(location.search)) { var b = document.createElement('base'); b.href = location.href; document.head.appendChild(b); } })();</script>
 <script>
 (function () {
@@ -60,7 +60,7 @@
   if (fonts) fonts.remove();
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=a666c4ca">
+<link rel="stylesheet" href="css/style.css?v=bfd01012">
 <link rel="stylesheet" href="css/game.css?v=05447e2b">
 </head>
 <body>
@@ -68,7 +68,7 @@
 <pre id="rawView"></pre>
 <div class="app">
   <div class="m-bar" id="mBar">
-    <div class="brand-wrap m-logo" id="mLogo" title="Back to the start page"><span class="logo" role="img" aria-label="OmniLogs"></span></div>
+    <div class="brand-wrap m-logo" id="mLogo" title="Back to the start page" role="button" tabindex="0" aria-label="Back to the start page"><span class="logo" role="img" aria-label="OmniLogs"></span></div>
     <div class="m-sbox">
       <button type="button" class="m-sgo" id="mPill" title="Open search options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="m-pill-text" id="mPillText">Search logs</span></button>
       <button type="button" class="m-sfb" id="mFbtn" title="Filter logs" aria-label="Filter logs" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/></svg><span class="m-dotb"></span></button>
@@ -80,7 +80,7 @@
     <div class="m-grab" id="mGrab"><div class="m-handle"></div>
       <div class="m-sheet-head"><span>Search options</span><button type="button" id="mSheetClose" title="Close" aria-label="Close search options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     </div>
-    <div class="brand-wrap" id="brandWrap" title="Back to the start page"><span class="logo" role="img" aria-label="OmniLogs"></span></div>
+    <div class="brand-wrap" id="brandWrap" title="Back to the start page" role="button" tabindex="0" aria-label="Back to the start page"><span class="logo" role="img" aria-label="OmniLogs"></span></div>
 
     <div class="field f-inst">
       <label>Instance</label>
@@ -98,11 +98,11 @@
     <div class="field f-channel">
       <label for="channel">Channel (required)</label>
       <div class="input-wrap">
-        <input id="channel" type="text" title="Enter a channel name or ID" placeholder="channel or id:123" spellcheck="false" autocomplete="off" aria-autocomplete="list" aria-controls="suggestMenu" aria-expanded="false">
+        <input id="channel" type="text" title="Enter a channel name or ID" placeholder="channel or id:123" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="suggestMenu" aria-expanded="false">
         <button type="button" class="clear-btn" title="Clear" aria-label="Clear channel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="suggest-menu" id="suggestMenu" role="listbox" aria-label="Channel suggestions" hidden></div>
-      <div class="channel-error" id="channelError"></div>
+      <div class="channel-error" id="channelError" role="alert"></div>
     </div>
 
     <div class="field f-user">
@@ -115,10 +115,10 @@
 
     <div class="field f-view">
       <label>View</label>
-      <div class="seg-group" id="viewSeg">
-        <button class="seg-btn active" data-view="day" title="View a single day">Day</button>
-        <button class="seg-btn" data-view="month" title="View a whole month">Month</button>
-        <button class="seg-btn" data-view="year" title="View a whole year">Year</button>
+      <div class="seg-group" id="viewSeg" role="group" aria-label="View">
+        <button class="seg-btn active" data-view="day" title="View a single day" aria-pressed="true">Day</button>
+        <button class="seg-btn" data-view="month" title="View a whole month" aria-pressed="false">Month</button>
+        <button class="seg-btn" data-view="year" title="View a whole year" aria-pressed="false">Year</button>
       </div>
     </div>
 
@@ -240,6 +240,7 @@
     </div>
     <div class="src-pop" id="srcPop" hidden><h4>Sources for this search</h4><div class="src-list"></div><div class="src-sep"></div><p class="src-note"></p></div>
   </footer>
+  <div class="sr-only" id="srStatus" role="status"></div>
 </div>
 
 <div class="mg" id="miniGame" role="dialog" aria-label="Star Drift" tabindex="-1" hidden>
@@ -249,9 +250,9 @@
 </div>
 
 <div class="confirm-overlay" id="confirmOverlay">
-  <div class="confirm-box">
-    <h2>⚠️ Large Filter Result</h2>
-    <p>Your filter matches <strong id="matchCount">0</strong> lines.</p>
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 id="confirmTitle">⚠️ Large Filter Result</h2>
+    <p id="confirmText">Your filter matches <strong id="matchCount">0</strong> lines.</p>
     <p>Showing this many results may slow down the page and use a lot of memory.</p>
     <p>Do you want to continue?</p>
     <div class="btn-group">
@@ -263,7 +264,7 @@
 
 <script src="js/config.js?v=c44409e8"></script>
 <script src="js/store.js?v=ff3f5cee"></script>
-<script src="js/app.js?v=987104aa"></script>
+<script src="js/app.js?v=164bcf5e"></script>
 <script src="js/mobile.js?v=7eb2828a"></script>
 <script src="js/background.js?v=1de6c418"></script>
 <script src="js/logo-hover.js?v=6dec173c"></script>

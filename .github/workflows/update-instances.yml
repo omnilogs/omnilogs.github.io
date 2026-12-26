@@ -12,12 +12,14 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Refresh list from /health
         run: node .github/scripts/update-instances.mjs
+      - name: Refresh file version stamps
+        run: python3 tools/stamp.py
       - name: Commit changes
         run: |
           if [ -z "$(git status --porcelain)" ]; then
@@ -26,6 +28,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/config.js .github/instances-state.json
+          git add js/config.js index.html .github/instances-state.json
           git commit -m "Update fallback instances"
           git push

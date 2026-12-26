@@ -1202,7 +1202,10 @@
 
   function setView(view) {
     currentView = view;
-    viewSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    viewSeg.querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === view);
+      b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    });
     dayField.classList.toggle('hidden-field', view !== 'day');
     monthField.classList.toggle('hidden-field', view !== 'month');
     yearField.classList.toggle('hidden-field', view === 'day');
@@ -1688,15 +1691,21 @@
     suggestShown = [];
     suggestActive = -1;
     channelInput.setAttribute('aria-expanded', 'false');
+    channelInput.removeAttribute('aria-activedescendant');
   }
   function setSuggestActive(i) {
     suggestActive = i;
-    suggestMenu.querySelectorAll('.suggest-item').forEach((el, k) => el.classList.toggle('active', k === i));
+    suggestMenu.querySelectorAll('.suggest-item').forEach((el, k) => {
+      el.classList.toggle('active', k === i);
+      el.setAttribute('aria-selected', String(k === i));
+    });
+    channelInput.setAttribute('aria-activedescendant', 'suggest-' + i);
   }
   function showSuggest(list) {
     suggestMenu.textContent = '';
     suggestShown = list;
     suggestActive = -1;
+    channelInput.removeAttribute('aria-activedescendant');
     if (!list.length || channelInput.disabled || document.activeElement !== channelInput) {
       suggestMenu.hidden = true;
       channelInput.setAttribute('aria-expanded', 'false');
@@ -1706,6 +1715,8 @@
       const row = document.createElement('div');
       row.className = 'suggest-item';
       row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      row.id = 'suggest-' + i;
       row.dataset.i = String(i);
       row.textContent = name;
       suggestMenu.appendChild(row);
@@ -2216,13 +2227,32 @@
     if (collapsedMode) bodyEl.style.display = 'none';
     el.appendChild(bodyEl);
 
-    return { el, header, headerRight: right, bodyEl, chevronEl, expandableOk: false, expanded: false, rendered: false };
+    return { el, header, headerRight: right, bodyEl, chevronEl, dateEl: dateSpan, expandableOk: false, expanded: false, rendered: false };
   }
+
+  function makeRowToggle(el, open) {
+    el.classList.add('row-toggle');
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-expanded', String(open));
+  }
+
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t.matches('.row-toggle, .brand-wrap') && !t.matches(':focus-visible')) t.blur();
+  });
+
+  main.addEventListener('keydown', e => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('row-toggle')) return;
+    e.preventDefault();
+    if (!e.repeat) e.target.click();
+  });
 
   function attachCollapseHandler(slot, idx) {
     slot.header.addEventListener('click', () => {
       if (!slot.expandableOk) return;
       slot.expanded = !slot.expanded;
+      slot.dateEl.setAttribute('aria-expanded', String(slot.expanded));
       if (slot.chevronEl) {
         slot.chevronEl.classList.toggle('expanded', slot.expanded);
       }
@@ -2243,7 +2273,10 @@
     if (result.status === 'ok') {
       slot.expandableOk = true;
       slot.header.classList.add('expandable');
-      if (slot.chevronEl) slot.chevronEl.style.visibility = 'visible';
+      if (slot.chevronEl) {
+        slot.chevronEl.style.visibility = 'visible';
+        makeRowToggle(slot.dateEl, slot.expanded);
+      }
     } else {
       slot.bodyEl.innerHTML = '';
       const note = document.createElement('div');
@@ -2383,6 +2416,7 @@
     chevron.textContent = '\u25B8';
     const title = document.createElement('span');
     title.textContent = `${MONTHS[g.month - 1]} ${g.year}`;
+    makeRowToggle(title, expandByDefault);
     left.appendChild(chevron);
     left.appendChild(title);
     const monthItem = { year: g.year, month: g.month, day: null };
@@ -2415,6 +2449,7 @@
 
     header.addEventListener('click', () => {
       state.expanded = !state.expanded;
+      title.setAttribute('aria-expanded', String(state.expanded));
       state.chevronEl.classList.toggle('expanded', state.expanded);
       bodyContainer.style.display = state.expanded ? '' : 'none';
       if (state.expanded) {
@@ -2667,7 +2702,24 @@
     });
   }
 
-  confirmOkBtn.addEventListener('click', () => {
+  function returnFocusToFilter(e) {
+    if (e.detail === 0 && confirmOverlay.contains(document.activeElement)) filterInput.focus();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!confirmOverlay.classList.contains('visible')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      confirmCancelBtn.click();
+      filterInput.focus();
+    } else if (e.key === 'Tab' && !confirmOverlay.contains(e.target)) {
+      e.preventDefault();
+      confirmCancelBtn.focus();
+    }
+  });
+
+  confirmOkBtn.addEventListener('click', e => {
+    returnFocusToFilter(e);
     confirmOverlay.classList.remove('visible');
     if (pendingFilterQuery) {
       const q = pendingFilterQuery;
@@ -2676,7 +2728,8 @@
     }
   });
 
-  confirmCancelBtn.addEventListener('click', () => {
+  confirmCancelBtn.addEventListener('click', e => {
+    returnFocusToFilter(e);
     confirmOverlay.classList.remove('visible');
     pendingFilterQuery = null;
     filterInput.value = '';
@@ -3404,6 +3457,12 @@
     filterInput.disabled = true;
   }
 
+  document.querySelectorAll('.brand-wrap').forEach(wrap => wrap.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (!e.repeat) wrap.click();
+  }));
+
   brandWrap.addEventListener('click', () => {
     if (loading) {
       cancelSearch();
@@ -3790,6 +3849,7 @@
   function setFooterDone(text, withSources, info) {
     summaryPulse.style.display = 'none';
     summaryText.textContent = text;
+    document.getElementById('srStatus').textContent = text;
     syncSources(!!withSources);
     setSummaryInfo(info || null);
     queueMicrotask(fitFooter);
