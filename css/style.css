@@ -11,7 +11,7 @@
     --error: #ff5c5c;
     --ok: #3ddc84;
     --ctl-h: 34px;
-    --logo: url(https://raw.githubusercontent.com/omnilogs/omnilogs.github.io/b39a9e72d1ddb36f32743b016d970a5cbc4ca7c7/logo.svg);
+    --logo: url(../logo.svg);
   }
 
   * { box-sizing: border-box; }
