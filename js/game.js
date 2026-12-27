@@ -383,10 +383,10 @@
       barEl.style.width = fillEl.style.width || '0%';
       root.dataset.load = 'loading';
     } else if (wasLoading) {
-      const stopped = statusBar.dataset.result !== 'ok';
-      statEl.textContent = stopped ? 'Loading stopped' : 'Logs loaded';
-      barEl.style.width = stopped ? barEl.style.width : '100%';
-      root.dataset.load = stopped ? 'stopped' : 'done';
+      const result = statusBar.dataset.result;
+      statEl.textContent = result === 'ok' ? 'Logs loaded' : result === 'none' ? 'No logs found' : 'Loading stopped';
+      barEl.style.width = result === 'ok' ? '100%' : result === 'none' ? '0%' : barEl.style.width;
+      root.dataset.load = result === 'ok' ? 'done' : result === 'none' ? 'idle' : 'stopped';
     } else {
       statEl.textContent = 'Not loading anything';
       barEl.style.width = '0%';

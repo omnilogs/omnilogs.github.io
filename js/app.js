@@ -176,6 +176,13 @@
   let hasSearched = false;
   let searchedChannel = '';
   let inflightCheck = null;
+  const blockedAt = new Map();
+  const loadFailed = new Set();
+  const checkFailed = new Set();
+  const recheckMisses = new Map();
+  const recheckInflight = new Map();
+  const openMonthState = new Map();
+  const openDayKeys = new Set();
 
   function normalizedChannelInput() {
     const value = channelInput.value.trim().replace(/^@/, '').toLowerCase();
@@ -375,6 +382,7 @@
     channelListPromises.clear();
     lastCheckedChannel = null;
     lastCheckResult = null;
+    blockedAt.clear();
   }
 
   function rebuildInstanceOptions(instances) {
@@ -615,7 +623,7 @@
 
   function daysInMonth(year, month) { return new Date(year, month, 0).getDate(); }
   function pad(n) { return String(n).padStart(2, '0'); }
-  function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
+  function plural(n, word) { return `${fmtNum(n)} ${word}${n === 1 ? '' : 's'}`; }
 
   function getUTCToday() {
     const now = new Date();
@@ -629,7 +637,7 @@
     const v = n % 100;
     return s[(v - 20) % 10] || s[v] || s[0];
   }
-  const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+  const weekdayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
   const weekdayCache = new Map();
   function dayOfWeek(year, month, day) {
     const key = year * 10000 + month * 100 + day;
@@ -979,7 +987,7 @@
       splitBody.appendChild(note);
     }
     splitDate.textContent = labelForItem(dateList[idx]);
-    splitMeta.textContent = q ? `${shown} of ${plural(result.lines.length, 'line')}` : plural(result.lines.length, 'line');
+    splitMeta.textContent = q ? `${fmtNum(shown)} of ${plural(result.lines.length, 'line')}` : plural(result.lines.length, 'line');
   }
   function openSplit(item) {
     splitKey = itemKey(item);
@@ -1145,7 +1153,8 @@
     const t = WELCOME_TIPS[tipIdx];
     const f = withWords ? tipWords : (x => x);
     let small = t[1] || t[0];
-    if (!touchPointer.matches) small = t[2] || small.replace(/\b([Tt])ap\b/g, (m, c) => c === 'T' ? 'Click' : 'click');
+    if (t[2] && !noSplit.matches) small = t[0];
+    else if (!touchPointer.matches) small = t[2] || small.replace(/\b([Tt])ap\b/g, (m, c) => c === 'T' ? 'Click' : 'click');
     return `<span class="t-d">${f(t[0])}</span><span class="t-m">${f(small)}</span>`;
   }
   function nextTip() {
@@ -1166,6 +1175,10 @@
   }
   document.addEventListener('click', e => { if (e.target.closest('#welcomeTipNext')) { swapTip(); tipRestart(); } });
   window.omniSize.desk.addEventListener('change', () => { if (!tipFits(tipIdx)) swapTip(); });
+  noSplit.addEventListener('change', () => {
+    const body = document.getElementById('welcomeTipBody');
+    if (body && WELCOME_TIPS[tipIdx][2]) body.innerHTML = tipBodyHtml(false);
+  });
   let tipTimer = null;
   function tipRestart() {
     clearInterval(tipTimer);
@@ -1289,9 +1302,10 @@
   }
   function instanceRank(idx) {
     const coverage = instanceCoverage(idx);
-    return { tier: instanceTier(idx), count: coverage.count, speed: INSTANCES[idx] ? hostSpeed(INSTANCES[idx].host) : Infinity, earliest: coverage.earliest };
+    return { failed: INSTANCES[idx] && loadFailed.has(failKey(idx)) ? 1 : 0, tier: instanceTier(idx), count: coverage.count, speed: INSTANCES[idx] ? hostSpeed(INSTANCES[idx].host) : Infinity, earliest: coverage.earliest };
   }
   function compareRank(x, y) {
+    if (x.failed !== y.failed) return x.failed - y.failed;
     if (x.tier !== y.tier) return x.tier - y.tier;
     if (x.count !== y.count) return y.count - x.count;
     if (x.speed !== y.speed) return x.speed - y.speed;
@@ -1419,6 +1433,7 @@
   function setInstanceState(idx, state) {
     if (idx >= instanceStatuses.length) return;
     instanceStatuses[idx] = state;
+    if (state === 'blocked') blockedAt.set(idx, Date.now());
     if (state === 'idle' || state === 'checking') {
       loadMiss.delete(idx);
       loadOk.delete(idx);
@@ -1432,6 +1447,55 @@
     loadOk.delete(idx);
     loadMiss.add(idx);
     refreshInstanceLed(idx);
+  }
+  function failKey(idx) {
+    return `${INSTANCES[idx].host}|${normalizedChannelInput()}`;
+  }
+  function markUnreachable(idx) {
+    loadFailed.add(failKey(idx));
+    setInstanceState(idx, 'blocked');
+    blockedAt.set(idx, 0);
+  }
+  async function recheckBlocked(channel) {
+    const nothingUsable = !instanceStatuses.includes('available');
+    const waited = [];
+    INSTANCES.forEach((inst, i) => {
+      if (instanceStatuses[i] !== 'blocked' || isCooling(inst.host)) return;
+      const key = failKey(i);
+      if (!loadFailed.has(key) && !checkFailed.has(key)) return;
+      const misses = recheckMisses.get(key) || 0;
+      let job = recheckInflight.get(key);
+      if (!job) {
+        const delay = nothingUsable || loadFailed.has(key) ? 0 : Math.min(15000 * 2 ** misses, 600000);
+        if (Date.now() - (blockedAt.get(i) || 0) < delay) return;
+        availCache.delete(availKey(inst.host, channel, ''));
+        job = checkInstanceChannel(i, channel)
+          .then(r => (r.refine ? r.refine.then(ref => ref || r) : r))
+          .catch(() => ({ status: 'blocked' }))
+          .then(r => {
+            if (normalizedChannelInput() !== channel || instanceStatuses[i] !== 'blocked') return;
+            if (r.status === 'blocked') {
+              recheckMisses.set(key, misses + 1);
+              blockedAt.set(i, Date.now());
+              return;
+            }
+            recheckMisses.delete(key);
+            checkFailed.delete(key);
+            if (r.channelConfirmed && r.status === 'available') channelConfirmed.add(i);
+            setInstanceState(i, r.status === 'available' ? 'available' : 'nologs');
+            recomputeListMisses();
+          })
+          .finally(() => recheckInflight.delete(key));
+        recheckInflight.set(key, job);
+      }
+      if (nothingUsable || (!misses && loadFailed.has(key))) waited.push(job);
+    });
+    if (!waited.length) return;
+    await new Promise(resolve => {
+      setTimeout(resolve, nothingUsable ? 15000 : 1500);
+      Promise.all(waited).then(resolve);
+      if (nothingUsable) waited.forEach(job => job.then(() => { if (instanceStatuses.includes('available')) setTimeout(resolve, 1000); }));
+    });
   }
   function periodSearchKey() {
     const rawChannel = channelInput.value.trim().replace(/^@/, '');
@@ -1499,9 +1563,9 @@
       const res = await fetchWithTimeout(url, 7000);
       if (res.status === 404) return { status: 'no-logs' };
       if (res.ok) return { status: 'available' };
-      return { status: 'blocked' };
+      return { status: 'blocked', failed: res.status >= 500 || res.status === 408 || res.status === 429 };
     } catch (_) {
-      return { status: 'blocked' };
+      return { status: 'blocked', failed: true };
     }
   }
 
@@ -1554,6 +1618,7 @@
 
     return new Promise((resolve) => {
       let settledCount = 0;
+      const failed = new Set();
       let decided = false;
       let graceTimer = null;
       let graceDeadline = 0;
@@ -1574,6 +1639,11 @@
           .filter(i => instanceStatuses[i] === 'available');
 
         if (availableIdx.length === 0) {
+          if (failed.size === total) {
+            channelError.style.display = 'none';
+            resolve({ ok: false, unreachable: true });
+            return;
+          }
           channelInput.classList.add('error');
           channelError.textContent = 'Channel not found on any instance. Check the spelling, or it may not be logged anywhere.';
           channelError.style.display = 'block';
@@ -1602,12 +1672,17 @@
 
       instances.forEach((p, i) => {
         checkInstanceChannel(i, channel)
-          .catch(() => ({ status: 'blocked' }))
+          .catch(() => ({ status: 'blocked', failed: true }))
           .then(r => {
             if (token !== channelCheckToken) {
               if (!decided) { decided = true; if (graceTimer) clearTimeout(graceTimer); resolve(null); }
               return;
             }
+            if (r.failed) failed.add(i);
+            const key = failKey(i);
+            if (r.failed) checkFailed.add(key);
+            else checkFailed.delete(key);
+            recheckMisses.delete(key);
             if (r.channelConfirmed && r.status === 'available') channelConfirmed.add(i);
             setInstanceState(i, r.status === 'available' ? 'available' : r.status === 'no-logs' ? 'nologs' : 'blocked');
             recomputeListMisses();
@@ -2266,20 +2341,26 @@
     if (!e.repeat) e.target.click();
   });
 
+  function setDayOpen(slot, idx, open) {
+    slot.expanded = open;
+    slot.dateEl.setAttribute('aria-expanded', String(open));
+    if (slot.chevronEl) {
+      slot.chevronEl.classList.toggle('expanded', open);
+    }
+    if (open && !slot.rendered) {
+      const result = dayResults[idx];
+      if (result && result.status === 'ok') renderDayBody(slot.bodyEl, result.lines, '');
+      slot.rendered = true;
+    }
+    slot.bodyEl.style.display = open ? '' : 'none';
+  }
+
   function attachCollapseHandler(slot, idx) {
     slot.header.addEventListener('click', () => {
       if (!slot.expandableOk) return;
-      slot.expanded = !slot.expanded;
-      slot.dateEl.setAttribute('aria-expanded', String(slot.expanded));
-      if (slot.chevronEl) {
-        slot.chevronEl.classList.toggle('expanded', slot.expanded);
-      }
-      if (slot.expanded && !slot.rendered) {
-        const result = dayResults[idx];
-        if (result && result.status === 'ok') renderDayBody(slot.bodyEl, result.lines, '');
-        slot.rendered = true;
-      }
-      slot.bodyEl.style.display = slot.expanded ? '' : 'none';
+      setDayOpen(slot, idx, !slot.expanded);
+      if (slot.expanded) openDayKeys.add(itemKey(dateList[idx]));
+      else openDayKeys.delete(itemKey(dateList[idx]));
     });
   }
 
@@ -2377,6 +2458,7 @@
       slotEls[i] = slot;
       container.insertBefore(slot.el, next);
       if (dayResults[i]) fillSlotCollapsed(slot, dayResults[i]);
+      if (slot.expandableOk && openDayKeys.has(itemKey(dateList[i]))) setDayOpen(slot, i, true);
     });
   }
 
@@ -2413,7 +2495,7 @@
     const hasLogs = indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
     if (!hasLogs) {
       const pending = indices.some(i => !dayResults[i]);
-      container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">${pending ? 'Loading...' : 'No logs for this month'}</div>`;
+      container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">${pending ? 'Loading...' : 'No logs recorded for this period.'}</div>`;
     } else {
       buildDayRowsInto(container, indices);
     }
@@ -2467,6 +2549,7 @@
 
     header.addEventListener('click', () => {
       state.expanded = !state.expanded;
+      openMonthState.set(state.key, state.expanded);
       title.setAttribute('aria-expanded', String(state.expanded));
       state.chevronEl.classList.toggle('expanded', state.expanded);
       bodyContainer.style.display = state.expanded ? '' : 'none';
@@ -2537,7 +2620,7 @@
     });
   }
 
-  function renderMain(openMonths) {
+  function renderMain() {
     refreshSplit();
     main.innerHTML = '';
     slotEls = new Array(dateList.length).fill(null);
@@ -2628,7 +2711,7 @@
     const displayOrderGroups = reverseOrder ? groupsToShow.slice().reverse() : groupsToShow;
     displayOrderGroups.forEach(g => {
       const gi = groupsToShow.indexOf(g);
-      const open = openMonths && openMonths.has(g.key) ? openMonths.get(g.key) : expandDefault;
+      const open = openMonthState.has(g.key) ? openMonthState.get(g.key) : expandDefault;
       const state = buildMonthGroupBox(g, open);
       monthGroups[gi] = state;
       main.appendChild(state.el);
@@ -2689,7 +2772,7 @@
       }
 
       if (matchCount > 75000) {
-        matchCountSpan.textContent = matchCount.toLocaleString();
+        matchCountSpan.textContent = fmtNum(matchCount);
         pendingFilterQuery = q;
         confirmOverlay.classList.add('visible');
         return;
@@ -2792,13 +2875,16 @@
     monthGroups = [];
     idxToGroup = [];
     lastSummary = null;
+    openMonthState.clear();
+    openDayKeys.clear();
     filterInput.disabled = true;
   }
 
   function dateProblem() {
     const invalid = ['Pick a valid date first.', 'No valid date selected.'];
     const spec = currentPeriodSpec();
-    if (!spec || (spec.view !== 'day' && !/^\d{4}$/.test(yearInput.value))) return invalid;
+    if (!spec || (spec.view !== 'day' && !/^\d{4}$/.test(yearInput.value)) || (spec.view === 'month' && !spec.m)) return invalid;
+    if (spec.y < 2011) return ['Twitch started in 2011, so there are no logs from before then.', 'No logs before 2011.'];
     const today = getUTCToday();
     const start = utcMidnight(spec.y, spec.m || 1, spec.d || 1);
     if (start <= utcMidnight(today.year, today.month, today.day)) return null;
@@ -2884,9 +2970,25 @@
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
         if (check && !loading) clearResults();
+        if (check && check.unreachable) {
+          showEmptyState(`<div>Could not reach any instance. Check your connection, then search again.</div>`);
+          setFooterDone('Could not reach any instance.');
+          filterInput.disabled = true;
+          return;
+        }
         showEmptyState(`<div data-bad-channel>Fix the channel name before loading. The error is shown under the Channel box.</div>`);
         setFooterDone('Channel not found on any instance.');
         filterInput.disabled = true;
+        return;
+      }
+    }
+
+    if (!manual && !isId) {
+      await recheckBlocked(channel);
+      if (request !== searchRequest) return;
+      if (normalizedChannelInput() !== channel) {
+        loadBtn.disabled = false;
+        setLoadButtonLoading(false);
         return;
       }
     }
@@ -2918,14 +3020,34 @@
       if (calm.length) availableInstances = calm;
     }
 
+    const searchName = userMode ? `${username} in ${isId ? rawChannel : channel}` : (isId ? rawChannel : channel);
+    const stillFailing = () => INSTANCES.filter((inst, i) => instanceStatuses[i] === 'blocked' && loadFailed.has(failKey(i))).length;
+    const showFailed = (failed, answered) => {
+      const who = escapeHtml(searchName);
+      showEmptyState(answered
+        ? `<div>No logs found for ${who} on the instances that answered.</div>
+           <div style="font-size:11px;max-width:440px;">${plural(failed, 'instance')} could not be loaded, so logs may be missing. Search again to retry.</div>`
+        : `<div>Could not load logs for ${who}.</div>
+           <div style="font-size:11px;max-width:440px;">Every instance that may have them returned an error or did not answer. Search again to retry.</div>`);
+      setFooterDone(answered
+        ? `${searchName}: no logs found, ${plural(failed, 'instance')} could not be loaded.`
+        : `${searchName}: could not load logs.`);
+    };
+
     if (availableInstances.length === 0) {
       markShown(rawInput, typedUser);
       statusBar.classList.remove('visible');
       loadBtn.disabled = false;
       setLoadButtonLoading(false);
       if (!loading) clearResults();
-      showEmptyState(`<div>No instance has logs for this channel. Check the channel name.</div>`);
-      setFooterDone('No instance has this channel.');
+      const down = stillFailing();
+      if (down) {
+        showFailed(down, 0);
+      } else {
+        statusBar.dataset.result = 'none';
+        showEmptyState(`<div>No instance has logs for this channel. Check the channel name.</div>`);
+        setFooterDone('No instance has this channel.');
+      }
       filterInput.disabled = true;
       return;
     }
@@ -2973,6 +3095,9 @@
     let success = false;
     let drawn = false;
     let finalInProgressNote = '';
+    const cooled = !manual ? INSTANCES.filter((inst, i) => instanceStatuses[i] === 'available' && !orderedInstances.includes(i) && isCooling(inst.host)).length : 0;
+    let failedInstances = 0;
+    let answeredInstances = 0;
 
     const rangeChecks = new Map();
     const checkRange = (idx, spec) => {
@@ -3144,10 +3269,15 @@
       progressPct.textContent = '0%';
       setFooterLoading(0, total, 0, urlChannel);
 
-      renderMain(drawn ? new Map(monthGroups.map(g => [g.key, g.expanded])) : null);
+      if (!drawn) {
+        openMonthState.clear();
+        openDayKeys.clear();
+      }
+      renderMain();
       drawn = true;
 
       let fatalNetworkError = null;
+      let staleList = false;
       const CONCURRENCY = 8;
 
       const fetchItem = (item, itemHost) => {
@@ -3194,6 +3324,7 @@
 
         const settle = (idx, result) => {
           if (result && result.message === 'empty-listed') {
+            staleList = true;
             result = { status: 'empty', raw: '', lines: [] };
           }
           const err = thrownBy.get(idx);
@@ -3337,6 +3468,7 @@
           if (myLoadToken !== loadToken) return;
           if (cancelRequested) break;
           if (pass.ok > 0) {
+            loadFailed.delete(failKey(fillIdx));
             usedLabels.push(fillInstance.label);
             loadMiss.delete(fillIdx);
             listMiss.delete(fillIdx);
@@ -3344,7 +3476,7 @@
             loadOk.add(fillIdx);
             refreshInstanceLed(fillIdx);
           } else if (pass.fatal) {
-            setInstanceState(fillIdx, 'blocked');
+            markUnreachable(fillIdx);
           }
           okDays = dayResults.filter(r => r.status === 'ok').length;
           failedDays = dayResults.filter(r => r.status === 'error').length;
@@ -3406,7 +3538,7 @@
       if (okDays > 0) {
         success = true;
         finalInProgressNote = inProgressNote || '';
-        const who = userMode ? `${username} in ${urlChannel}` : urlChannel;
+        const who = searchName;
         const unit = list.some(d => d && d.day) ? 'day' : 'month';
         {
           const srcCounts = new Map();
@@ -3423,7 +3555,7 @@
           text: `${who}, ${label}: cancelled, showing ${plural(okDays, unit)} with logs, ${plural(totalLines, 'line')}.`,
           info: { short, title: label, rows, failed: '', note: 'Cancelled before it finished. Search again to load the rest.' }
         } : {
-          text: `${who}, ${label}: ${okDays}/${total} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`,
+          text: `${who}, ${label}: ${okDays}/${plural(total, unit)} with logs, ${plural(totalLines, 'line')} in total.${failedDays ? ` ${plural(failedDays, unit)} could not be loaded from any instance right now and will be retried on your next search.` : ''}${finalInProgressNote}`,
           info: {
             short,
             title: label,
@@ -3436,6 +3568,7 @@
         if (!cancelRequested) statusBar.dataset.result = 'ok';
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
+        loadFailed.delete(failKey(instanceIdx));
         setInstanceState(instanceIdx, 'available');
         loadOk.add(instanceIdx);
         refreshInstanceLed(instanceIdx);
@@ -3457,14 +3590,25 @@
         activeAbortController = null;
         return;
       } else {
-        if (fatalNetworkError) setInstanceState(instanceIdx, 'blocked');
+        if (fatalNetworkError) markUnreachable(instanceIdx);
         else if (!failedDays) markPeriodMiss(instanceIdx);
+        const errors = dayResults.filter(r => r.status === 'error').map(r => r.message);
+        const refusal = /^HTTP (?!408|425|429)4\d\d$/;
+        const unfinished = 'did not finish loading';
+        const answered = staleList || errors.some(m => refusal.test(m));
+        if (errors.some(m => m !== unfinished && !refusal.test(m)) || (!answered && errors.includes(unfinished))) failedInstances++;
+        else answeredInstances++;
         if (!manual) {
           autoSwitchNote.textContent = `No logs found on ${instance.label}, trying next...`;
           autoSwitchNote.style.display = 'block';
         }
       }
     }
+
+    const unasked = INSTANCES.filter((_, i) => !orderedInstances.includes(i) && instanceStatuses[i] === 'blocked' && loadFailed.has(failKey(i))).length;
+    const failedTotal = failedInstances + unasked + cooled;
+    const answeredTotal = answeredInstances + INSTANCES.filter((_, i) => !orderedInstances.includes(i) && instanceStatuses[i] === 'available' && isPeriodMiss(i)).length;
+    if (!cancelRequested && !failedTotal) statusBar.dataset.result = 'none';
 
     loading = false;
     setControlsDisabled(false);
@@ -3484,6 +3628,12 @@
     }
 
     autoSwitchNote.style.display = 'none';
+    if (failedTotal) {
+      showFailed(failedTotal, answeredTotal);
+      loadBtn.disabled = false;
+      filterInput.disabled = true;
+      return;
+    }
     const manualLabel = manual && searchInstances[manualIdx] ? searchInstances[manualIdx].label : '';
     const msg = manual
       ? `<div>No ${userMode ? 'logs found for user ' + escapeHtml(username) + ' in' : 'chat logs found for'} ${escapeHtml(urlChannel)} on ${escapeHtml(manualLabel)} for the selected period.</div>
@@ -3521,6 +3671,9 @@
     inflightCheck = null;
     idCheckToken++;
     window.omniShown = null;
+    loadFailed.clear();
+    checkFailed.clear();
+    recheckMisses.clear();
     clearResults();
     logCache.clear();
     main.innerHTML = '';
@@ -3739,7 +3892,7 @@
     document.getElementById('cacheUsed').textContent = `${formatBytes(st.total)} used`;
     document.getElementById('cacheLimit').textContent = `auto limit ${formatBytes(st.budget)}`;
     document.getElementById('cacheFill').style.width = `${Math.min(100, st.budget ? (st.total / st.budget) * 100 : 0)}%`;
-    document.getElementById('cacheEntries').textContent = String(st.days);
+    document.getElementById('cacheEntries').textContent = fmtNum(st.days);
     document.getElementById('cacheChannels').textContent = String(st.channels);
     renderChanList(st.channels);
     cacheReload.disabled = loading || !hasSearched || !loadedSearch;

@@ -1071,7 +1071,7 @@ window.__mgSkin = (function () {
         text(c, 'Top 10', a.W / 2, 52, 16, 600, '#d4b5ff');
         text(c, 'Best run of each player', a.W / 2, 74, 11, 400, '#8b8b96');
         rows(c, g, a, best, 92, 30, 20);
-        text(c, mgTouchUi() ? 'Tap to close' : 'Click to close', a.W / 2, 348, 12, 500, '#b48cff');
+        text(c, mgTouchUi() ? 'Tap to close' : 'Click or press Spacebar to close', a.W / 2, 348, 12, 500, '#b48cff');
       } else if (g.state === 'ready') {
         text(c, mgTouchUi() ? 'Tap to play' : 'Click or press Spacebar to play', a.W / 2, 250, 14, 500, '#d4b5ff');
         text(c, 'Drift through the light', a.W / 2, 271, 12, 400, '#8b8b96');
@@ -1091,12 +1091,12 @@ window.__mgSkin = (function () {
           if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 100, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
           text(c, 'Top 10', a.W / 2, 128, 12, 600, '#d4b5ff');
           rows(c, g, a, best, 140, 26, 17);
-          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click to drift again', a.W / 2, 364, 13, 500, '#b48cff');
+          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click or press Spacebar to drift again', a.W / 2, 364, 13, 500, '#b48cff');
         } else {
           text(c, String(g.score), a.W / 2, 166, 56, 300, '#d4b5ff');
           text(c, 'Best ' + best, a.W / 2, 214, 12.5, 400, '#8b8b96');
           if (g.tier > 0) text(c, label(g.tier) + ' reached', a.W / 2, 238, 11.5, 500, 'rgb(' + tierRgb(g, g.tier) + ')');
-          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click to drift again', a.W / 2, 266, 13, 500, '#b48cff');
+          text(c, mgTouchUi() ? 'Tap to drift again' : 'Click or press Spacebar to drift again', a.W / 2, 266, 13, 500, '#b48cff');
         }
       }
     }
