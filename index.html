@@ -61,7 +61,7 @@
   if (fonts) fonts.remove();
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=fdef50f5">
+<link rel="stylesheet" href="css/style.css?v=4c8f1d6e">
 <link rel="stylesheet" href="css/game.css?v=05447e2b">
 </head>
 <body>
@@ -180,6 +180,12 @@
     <button id="cancelBtn" style="display:none;" title="Cancel loading">Cancel</button>
   </div>
 
+  <div class="miss-bar" id="missBar" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17v.01"/></svg>
+    <span id="missText"></span>
+    <button type="button" id="missRetry">Retry</button>
+  </div>
+
   <div class="work" id="work">
     <main id="main"></main>
     <aside class="split-pane" id="splitPane" aria-label="Day in split view" hidden>
@@ -265,7 +271,7 @@
 
 <script src="js/config.js?v=c44409e8"></script>
 <script src="js/store.js?v=ff3f5cee"></script>
-<script src="js/app.js?v=ed55f659"></script>
+<script src="js/app.js?v=74d7db42"></script>
 <script src="js/mobile.js?v=7eb2828a"></script>
 <script src="js/background.js?v=1de6c418"></script>
 <script src="js/logo-hover.js?v=6dec173c"></script>

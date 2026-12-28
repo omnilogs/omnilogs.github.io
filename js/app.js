@@ -38,6 +38,8 @@
   const filterInput = document.getElementById('filter');
   const main = document.getElementById('main');
   const statusBar = document.getElementById('statusBar');
+  const missBar = document.getElementById('missBar');
+  const missText = document.getElementById('missText');
   const statusText = document.getElementById('statusText');
   const progressFill = document.getElementById('progressFill');
   const progressPct = document.getElementById('progressPct');
@@ -1118,7 +1120,69 @@
     if (bgMenu.hidden) openBgMenu(b); else closeBgMenu();
   });
 
+  function setMissBar(count, unit) {
+    missBar.hidden = !count;
+    if (count) missText.innerHTML = `${plural(count, unit)} could not be loaded<span class="t-d">, so some logs are missing</span>.`;
+  }
+
+  const ICON_MISS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 3 1.5 21h21zM11 10h2v5.5h-2zM11 16.8h2v2h-2z"></path></svg>';
+  let retryKeepsOpen = false;
+
+  function showsMissing(result) {
+    return !missBar.hidden && !!result && result.status === 'error';
+  }
+
+  function retryMissing() {
+    if (loading || loadBtn.disabled || !loadedSearch) return;
+    restoreSearch(loadedSearch);
+    retryKeepsOpen = true;
+    loadRange();
+  }
+
+  function setMissingMeta(el) {
+    el.classList.add('miss');
+    el.innerHTML = '<span class="miss-why">could not load \u00B7 </span>';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row-retry';
+    btn.textContent = 'Retry';
+    btn.addEventListener('click', e => { e.stopPropagation(); retryMissing(); });
+    el.appendChild(btn);
+  }
+
+  function setMissingIcon(chevron) {
+    chevron.classList.remove('expanded');
+    chevron.classList.add('miss-icon');
+    chevron.innerHTML = ICON_MISS;
+    chevron.style.visibility = 'visible';
+  }
+
+  function markSlotMissing(slot) {
+    slot.el.classList.add('missing');
+    setMissingIcon(slot.chevronEl);
+    const menu = slot.el.querySelector('.row-menu-btn');
+    if (menu) menu.style.visibility = 'hidden';
+    setMissingMeta(slot.headerRight);
+  }
+
+  function markGroupMissing(group) {
+    if (group.el.classList.contains('missing')) return;
+    group.el.classList.add('missing');
+    group.expanded = false;
+    group.bodyContainer.style.display = 'none';
+    setMissingIcon(group.chevronEl);
+    const title = group.el.querySelector('.row-toggle');
+    if (title) {
+      title.classList.remove('row-toggle');
+      ['tabindex', 'role', 'aria-expanded'].forEach(a => title.removeAttribute(a));
+    }
+    const menu = group.el.querySelector('.row-menu-btn');
+    if (menu) menu.style.visibility = 'hidden';
+    setMissingMeta(group.headerRight);
+  }
+
   function showEmptyState(html) {
+    setMissBar(0);
     closeSplit();
     main.innerHTML = `<div class="empty-state">${html}</div>`;
     syncBgToggle();
@@ -2443,8 +2507,8 @@
   }
 
   function buildDayRowsInto(container, indices) {
-    const okIndices = indices.filter(i => dayResults[i] && dayResults[i].status === 'ok');
-    const order = reverseOrder ? okIndices.slice().reverse() : okIndices;
+    const rowIndices = indices.filter(i => dayResults[i] && (dayResults[i].status === 'ok' || showsMissing(dayResults[i])));
+    const order = reverseOrder ? rowIndices.slice().reverse() : rowIndices;
     const kept = new Set(order.map(i => slotEls[i] && slotEls[i].el));
     Array.from(container.children).forEach(el => { if (!kept.has(el)) el.remove(); });
     let next = container.firstChild;
@@ -2457,7 +2521,8 @@
       attachCollapseHandler(slot, i);
       slotEls[i] = slot;
       container.insertBefore(slot.el, next);
-      if (dayResults[i]) fillSlotCollapsed(slot, dayResults[i]);
+      if (showsMissing(dayResults[i])) markSlotMissing(slot);
+      else if (dayResults[i]) fillSlotCollapsed(slot, dayResults[i]);
       if (slot.expandableOk && openDayKeys.has(itemKey(dateList[i]))) setDayOpen(slot, i, true);
     });
   }
@@ -2473,6 +2538,7 @@
     if (isUserYear) {
       const idx = indices[0];
       const result = dayResults[idx];
+      if (showsMissing(result)) return;
       if (result && result === group.renderedResult) return;
       group.renderedResult = result;
       container.innerHTML = '';
@@ -2492,8 +2558,8 @@
       return;
     }
 
-    const hasLogs = indices.some(i => dayResults[i] && dayResults[i].status === 'ok');
-    if (!hasLogs) {
+    const hasRows = indices.some(i => dayResults[i] && (dayResults[i].status === 'ok' || showsMissing(dayResults[i])));
+    if (!hasRows) {
       const pending = indices.some(i => !dayResults[i]);
       container.innerHTML = `<div class="day-empty-note" style="padding: 10px 20px;">${pending ? 'Loading...' : 'No logs recorded for this period.'}</div>`;
     } else {
@@ -2504,7 +2570,7 @@
 
   function buildMonthGroupBox(g, expandByDefault = false) {
     const el = document.createElement('div');
-    el.className = 'month-box';
+    el.className = expandByDefault ? 'month-box' : 'month-box closed';
 
     const header = document.createElement('div');
     header.className = 'month-box-header';
@@ -2548,7 +2614,9 @@
     };
 
     header.addEventListener('click', () => {
+      if (el.classList.contains('missing')) return;
       state.expanded = !state.expanded;
+      el.classList.toggle('closed', !state.expanded);
       openMonthState.set(state.key, state.expanded);
       title.setAttribute('aria-expanded', String(state.expanded));
       state.chevronEl.classList.toggle('expanded', state.expanded);
@@ -2570,7 +2638,9 @@
     if (isUserYear) {
       const idx = indices[0];
       const r = dayResults[idx];
-      if (r) {
+      if (showsMissing(r)) {
+        markGroupMissing(group);
+      } else if (r) {
         group.headerRight.textContent = r.status === 'ok' ? plural(r.lines.length, 'line') : r.status === 'empty' ? '0 lines' : 'error';
       } else {
         group.headerRight.textContent = 'loading...';
@@ -2590,12 +2660,19 @@
       : stopped
       ? `${plural(okCount, 'day')} loaded, ${plural(lineTotal, 'line')}`
       : `${okCount}/${indices.length} days, ${plural(lineTotal, 'line')}`;
+    const missing = indices.filter(i => showsMissing(dayResults[i])).length;
+    if (missing) {
+      const mark = document.createElement('span');
+      mark.className = 'month-miss';
+      mark.innerHTML = `${ICON_MISS}${fmtNum(missing)} missing`;
+      group.headerRight.prepend(mark);
+    }
   }
 
   function keepsYearMonth(indices) {
     return indices.some(i => {
       const r = dayResults[i];
-      return !!r && (r.status === 'ok' || (currentUserMode && r.status === 'error'));
+      return !!r && (r.status === 'ok' || showsMissing(r) || (currentUserMode && r.status === 'error'));
     });
   }
 
@@ -2910,8 +2987,11 @@
     if (!rawChannel) { channelInput.focus(); return; }
 
     const request = ++searchRequest;
+    const keepOpen = retryKeepsOpen;
+    retryKeepsOpen = false;
     const typedUser = usernameInput.value.trim();
     if (!loading) statusBar.classList.remove('visible');
+    setMissBar(0);
 
     const problem = dateProblem();
     if (problem) {
@@ -3269,7 +3349,7 @@
       progressPct.textContent = '0%';
       setFooterLoading(0, total, 0, urlChannel);
 
-      if (!drawn) {
+      if (!drawn && !keepOpen) {
         openMonthState.clear();
         openDayKeys.clear();
       }
@@ -3565,6 +3645,7 @@
           }
         };
         setFooterDone(lastSummary.text, true, lastSummary.info);
+        setMissBar(cancelRequested ? 0 : failedDays, unit);
         if (!cancelRequested) statusBar.dataset.result = 'ok';
         loadMiss.delete(instanceIdx);
         listMiss.delete(instanceIdx);
@@ -3739,6 +3820,7 @@
   }
 
   loadBtn.addEventListener('click', loadRange);
+  document.getElementById('missRetry').addEventListener('click', retryMissing);
   usernameInput.addEventListener('input', () => {
     clearTimeout(userAvailTimer);
     refreshPeriodState();
