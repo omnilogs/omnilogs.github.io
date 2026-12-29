@@ -190,7 +190,7 @@ function createLogStore(env) {
         fail('write', e);
       }
       const stale = [];
-      meta.forEach(m => { if (isExpired(m)) stale.push(m.key); });
+      meta.forEach(m => { if (isExpired(m) || /^[du]\|/.test(m.key)) stale.push(m.key); });
       await dropKeys(stale);
       await refreshBudget();
       await enforce(budget);

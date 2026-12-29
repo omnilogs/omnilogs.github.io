@@ -61,7 +61,7 @@
   if (fonts) fonts.remove();
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=4c8f1d6e">
+<link rel="stylesheet" href="css/style.css?v=2b51ce96">
 <link rel="stylesheet" href="css/game.css?v=05447e2b">
 </head>
 <body>
@@ -148,6 +148,13 @@
       </button>
     </div>
 
+    <div class="field f-chat">
+      <div class="chat-box" role="group" aria-label="Chat lines">
+        <button type="button" class="chat-sw" role="switch" aria-checked="false" data-chat="sep" title="Draw a line between messages"><span>Separate with lines</span><i aria-hidden="true"></i></button>
+        <button type="button" class="chat-sw" role="switch" aria-checked="false" data-chat="alt" title="Shade every other message"><span>Alternate background</span><i aria-hidden="true"></i></button>
+      </div>
+    </div>
+
     <div class="field f-load">
       <label>&nbsp;</label>
       <button class="primary" id="loadBtn" title="Load logs for the selected dates">LOAD</button>
@@ -219,14 +226,21 @@
       <button type="button" class="src-link" id="srcBtn" title="Where the logs came from" aria-haspopup="true" aria-expanded="false" hidden>Sources: <span class="src-full"></span><span class="src-short"></span></button>
     </span>
     <span class="size-wrap">
-      <button type="button" class="cache-btn" id="sizeBtn" title="Change the size of the site" aria-haspopup="true" aria-expanded="false"><span>Size: <span id="sizeVal">100%</span></span><span aria-hidden="true">&#9662;</span></button>
-      <div class="row-menu bg-menu size-menu" id="sizeMenu" role="menu" aria-label="Size" hidden>
-        <button type="button" role="menuitemradio" data-size="100">100%</button>
-        <button type="button" role="menuitemradio" data-size="125">125%</button>
-        <button type="button" role="menuitemradio" data-size="150">150%</button>
-        <button type="button" role="menuitemradio" data-size="175">175%</button>
-        <button type="button" role="menuitemradio" data-size="200">200%</button>
-        <p class="size-note" id="sizeNote" hidden>Limited to fit this window.</p>
+      <button type="button" class="cache-btn" id="sizeBtn" title="Size and chat line options" aria-haspopup="dialog" aria-expanded="false"><span>Display</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <div class="size-menu" id="sizeMenu" role="dialog" aria-label="Display" hidden>
+        <div class="size-sec">
+          <h5 id="sizeHead">Size</h5>
+          <div class="size-seg" role="radiogroup" aria-labelledby="sizeHead">
+            <button type="button" role="radio" data-size="100">100%</button>
+            <button type="button" role="radio" data-size="125">125%</button>
+            <button type="button" role="radio" data-size="150">150%</button>
+            <button type="button" role="radio" data-size="175">175%</button>
+            <button type="button" role="radio" data-size="200">200%</button>
+          </div>
+          <p class="size-note" id="sizeNote" hidden>Limited to fit this window.</p>
+        </div>
+        <button type="button" class="chat-sw" role="switch" aria-checked="false" data-chat="sep" title="Draw a line between messages"><span>Separate with lines</span><i aria-hidden="true"></i></button>
+        <button type="button" class="chat-sw" role="switch" aria-checked="false" data-chat="alt" title="Shade every other message"><span>Alternate background</span><i aria-hidden="true"></i></button>
       </div>
     </span>
     <span class="footer-disclaimer">
@@ -270,8 +284,9 @@
 </div>
 
 <script src="js/config.js?v=c44409e8"></script>
-<script src="js/store.js?v=ff3f5cee"></script>
-<script src="js/app.js?v=74d7db42"></script>
+<script src="js/store.js?v=d209b8b7"></script>
+<script src="js/chat.js?v=e1c820c7"></script>
+<script src="js/app.js?v=e1b8774c"></script>
 <script src="js/mobile.js?v=7eb2828a"></script>
 <script src="js/background.js?v=1de6c418"></script>
 <script src="js/logo-hover.js?v=6dec173c"></script>

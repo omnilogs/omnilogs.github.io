@@ -20,6 +20,8 @@ OmniLogs unifies multiple third-party Twitch log instances together in a single 
 - Open raw logs as plain text in a new tab, or download them as a file
 - Shareable links to any channel, user and date
 - Finished days are saved in your browser for up to 30 days, so repeat searches load faster
+- Chat style log lines with Twitch name colors
+- Optional separator lines and alternating background
 - Size setting on desktop, from 100% to 200%
 - Animated backgrounds (Stardust, Ripple and Contour) that react to your cursor or touch
 - Star Drift, a small mini game to play while logs load, with an anonymous top 10 scoreboard

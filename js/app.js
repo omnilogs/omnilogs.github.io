@@ -1204,7 +1204,7 @@
     ['The <b>Filter</b> box at the top right finds a word or username in loaded logs.', 'Tap the <b>funnel</b> at the top right to find a word or username in loaded logs.'],
     ['To share a day or month, click its <b>link icon</b> or <b>...</b> menu and copy the link.', 'To share a day or month, tap its <b>link icon</b> or <b>...</b> menu and copy the link.'],
     ['The <b>Newest to Oldest</b> button at the top flips the order of your logs.', 'The <b>Newest to Oldest</b> button in the search sheet flips the order of your logs.'],
-    ['Text too small? You can change the <b>Size</b> in the bottom bar. Your choice is saved.']
+    ['Text too small? You can change the <b>Size</b> under <b>Display</b> in the bottom bar. Your choice is saved.']
   ];
   const SIZE_TIP = WELCOME_TIPS.length - 1;
   const tipFits = i => i !== SIZE_TIP || (window.omniSize.can && window.omniSize.desk.matches);
@@ -2018,11 +2018,17 @@
 
   function filterLinesByDay(lines, targetYear, targetMonth, targetDay) {
     const dateStr = `${targetYear}-${pad(targetMonth)}-${pad(targetDay)}`;
-    return lines.filter(line => {
+    return window.omniChat.filter(lines, line => {
       const match = line.match(/^\[(\d{4}-\d{2}-\d{2})/);
       if (!match) return false;
       return match[1] === dateStr;
     });
+  }
+
+  async function fetchLog(url, abortSignal) {
+    const res = await fetchWithTimeout(url + '?raw', 25000, abortSignal);
+    if (res.status === 400 || res.status === 406 || res.status === 501) return fetchWithTimeout(url, 25000, abortSignal);
+    return res;
   }
 
   async function fetchDay(host, channel, year, month, day, username, abortSignal) {
@@ -2059,17 +2065,17 @@
       }
     } else {
       const saveable = dayFinished(year, month, day);
-      const pkey = `d|${channelPathType}|${channelParam}|${year}-${month}-${day}`;
+      const pkey = `d2|${channelPathType}|${channelParam}|${year}-${month}-${day}`;
       if (saveable) {
         const hit = await logStore.get(pkey);
         if (hit) {
-          result = { status: 'ok', raw: '', lines: hit.lines, _cached: true, _host: hit.host };
+          result = { status: 'ok', raw: '', lines: window.omniChat.unpack(hit.lines), _cached: true, _host: hit.host };
           logCache.set(key, result);
           return result;
         }
       }
       const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${year}/${month}/${day}`;
-      const res = await fetchWithTimeout(url, 25000, abortSignal);
+      const res = await fetchLog(url, abortSignal);
       noteServerDate(res);
       notePressure(host, res.status);
       if (res.status === 404) {
@@ -2077,11 +2083,10 @@
       } else if (!res.ok) {
         result = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
       } else {
-        const text = await res.text();
-        const lines = text.split('\n').filter(l => l.trim().length > 0);
+        const lines = await window.omniChat.read(res);
         result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
       }
-      if (result.status === 'ok' && saveable && dayFinished(year, month, day)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, result.lines);
+      if (result.status === 'ok' && saveable && dayFinished(year, month, day)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, window.omniChat.pack(result.lines));
     }
 
     if (result.status === 'ok' || (username && result.status === 'empty')) logCache.set(key, result);
@@ -2107,13 +2112,13 @@
 
   async function fetchUserMonthResult(host, channelPathType, channelParam, userPathType, userParam, year, month, abortSignal) {
     const saveable = monthFinished(year, month);
-    const pkey = `u|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
+    const pkey = `u2|${channelPathType}|${channelParam}|${userPathType}|${userParam}|${year}-${month}`;
     if (saveable) {
       const hit = await logStore.get(pkey);
-      if (hit) return { status: 'ok', raw: '', lines: hit.lines, _cached: true, _host: hit.host };
+      if (hit) return { status: 'ok', raw: '', lines: window.omniChat.unpack(hit.lines), _cached: true, _host: hit.host };
     }
     const url = `https://${host}/${channelPathType}/${encodeURIComponent(channelParam)}/${userPathType}/${encodeURIComponent(userParam)}/${year}/${month}`;
-    const res = await fetchWithTimeout(url, 25000, abortSignal);
+    const res = await fetchLog(url, abortSignal);
     noteServerDate(res);
     notePressure(host, res.status);
     let result;
@@ -2122,11 +2127,10 @@
     } else if (!res.ok) {
       result = { status: 'error', raw: '', lines: [], message: `HTTP ${res.status}` };
     } else {
-      const text = await res.text();
-      const lines = text.split('\n').filter(l => l.trim().length > 0);
+      const lines = await window.omniChat.read(res);
       result = lines.length ? { status: 'ok', raw: '', lines } : { status: 'empty', raw: '', lines: [] };
     }
-    if (result.status === 'ok' && saveable && monthFinished(year, month)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, result.lines);
+    if (result.status === 'ok' && saveable && monthFinished(year, month)) logStore.set(pkey, cacheChannelKey(channelPathType, channelParam), host, window.omniChat.pack(result.lines));
     return result;
   }
 
@@ -2252,44 +2256,32 @@
     const idx = [];
     if (src) {
       for (let k = 0; k < src.length; k++) {
-        if (lines[src[k]].toLowerCase().includes(q)) idx.push(src[k]);
+        if (window.omniChat.matches(lines, src[k], q)) idx.push(src[k]);
       }
     } else {
       for (let i = 0; i < lines.length; i++) {
-        if (lines[i].toLowerCase().includes(q)) idx.push(i);
+        if (window.omniChat.matches(lines, i, q)) idx.push(i);
       }
     }
     matchCache.set(lines, { q, idx });
     return idx;
   }
 
-  function highlightLine(l, re) {
-    let out = '';
-    let last = 0;
-    let m;
-    re.lastIndex = 0;
-    while ((m = re.exec(l)) !== null) {
-      out += escapeHtml(l.slice(last, m.index)) + '<mark>' + escapeHtml(m[0]) + '</mark>';
-      last = m.index + m[0].length;
-    }
-    return out + escapeHtml(l.slice(last));
-  }
-
-  function fillPre(pre, container, src, toHtml) {
-    const total = src.length;
+  function fillPre(pre, container, total, rowAt) {
+    const html = (from, to) => {
+      let out = '';
+      for (let k = from; k < to; k++) out += rowAt(k);
+      return out;
+    };
     if (total <= PROG_MIN || typeof IntersectionObserver === 'undefined') {
-      if (toHtml) pre.innerHTML = src.map(toHtml).join('\n');
-      else pre.textContent = src.join('\n');
+      pre.innerHTML = html(0, total);
       container.appendChild(pre);
       return;
     }
     const piece = (from, to) => {
-      const part = src.slice(from, to);
-      const tail = to >= total ? '' : '\n';
       const span = document.createElement('span');
       span.className = 'log-chunk';
-      if (toHtml) span.innerHTML = part.map(toHtml).join('\n') + tail;
-      else span.textContent = part.join('\n') + tail;
+      span.innerHTML = html(from, to);
       pre.appendChild(span);
     };
     let pos = PROG_FIRST;
@@ -2329,18 +2321,18 @@
   function renderDayBody(container, lines, filterQuery) {
     const pre = document.createElement('pre');
     pre.className = 'log-lines';
+    const rev = reverseOrder;
     if (!filterQuery) {
-      fillPre(pre, container, reverseOrder ? lines.slice().reverse() : lines, null);
-      return lines.length;
+      const n = lines.length;
+      fillPre(pre, container, n, k => window.omniChat.row(lines, rev ? n - 1 - k : k, null));
+      return n;
     }
     const q = filterQuery.toLowerCase();
     const idx = matchIndexes(lines, q);
     if (idx.length) {
       const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp(escQ, 'ig');
-      const matched = new Array(idx.length);
-      for (let k = 0; k < idx.length; k++) matched[k] = lines[idx[reverseOrder ? idx.length - 1 - k : k]];
-      fillPre(pre, container, matched, (l) => highlightLine(l, re));
+      fillPre(pre, container, idx.length, k => window.omniChat.row(lines, idx[rev ? idx.length - 1 - k : k], re));
     } else {
       container.appendChild(pre);
     }
@@ -3301,7 +3293,7 @@
         if (cancelRequested) break;
         const older = [];
         list.forEach((d, i) => {
-          if (Date.UTC(d.year, d.month - 1, d.day) < yesterday && !logStore.has(`d|${dayPath}|${d.year}-${d.month}-${d.day}`)) older.push(i);
+          if (Date.UTC(d.year, d.month - 1, d.day) < yesterday && !logStore.has(`d2|${dayPath}|${d.year}-${d.month}-${d.day}`)) older.push(i);
         });
         if (spec && older.length) {
           orderedInstances.slice(orderedInstances.indexOf(instanceIdx)).forEach(idx => {
@@ -4028,7 +4020,6 @@
   const sizeMenu = document.getElementById('sizeMenu');
   const sizeItems = Array.from(sizeMenu.querySelectorAll('[data-size]'));
   function syncSize() {
-    document.getElementById('sizeVal').textContent = size.choice + '%';
     sizeItems.forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.size) === size.choice)));
     document.getElementById('sizeNote').hidden = size.scale > size.choice / 100 - 0.001;
   }
@@ -4046,7 +4037,8 @@
     syncSize();
     sizeMenu.hidden = false;
     sizeBtn.setAttribute('aria-expanded', 'true');
-    sizeMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+    const first = size.can ? sizeMenu.querySelector('[data-size][aria-checked="true"]') : sizeMenu.querySelector('[data-chat]');
+    first.focus({ preventScroll: true });
   });
   sizeMenu.addEventListener('click', e => {
     const pick = e.target.closest('[data-size]');
@@ -4059,10 +4051,15 @@
     window.dispatchEvent(new Event('omnisize'));
   });
   sizeMenu.addEventListener('keydown', e => {
-    const i = sizeItems.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); sizeItems[(i + 1) % sizeItems.length].focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); sizeItems[(i - 1 + sizeItems.length) % sizeItems.length].focus(); }
-    else if (e.key === 'Tab') closeSizeMenu();
+    const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const items = Array.from(sizeMenu.querySelectorAll('button')).filter(b => b.offsetParent !== null);
+    const i = items.indexOf(document.activeElement);
+    items[(i + step + items.length) % items.length].focus();
+  });
+  sizeBtn.parentElement.addEventListener('focusout', e => {
+    if (e.relatedTarget && !sizeBtn.parentElement.contains(e.relatedTarget)) closeSizeMenu();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !sizeMenu.hidden) { e.stopPropagation(); closeSizeMenu(true); }
@@ -4073,6 +4070,22 @@
   window.addEventListener('resize', () => { closeSizeMenu(); syncSize(); });
   window.addEventListener('blur', () => closeSizeMenu());
   syncSize();
+
+  const chatSwitches = Array.from(document.querySelectorAll('[data-chat]'));
+  function setChatOption(name, on) {
+    document.documentElement.classList.toggle('chat-' + name, on);
+    chatSwitches.forEach(b => { if (b.dataset.chat === name) b.setAttribute('aria-checked', String(on)); });
+  }
+  ['sep', 'alt'].forEach(name => {
+    let on = false;
+    try { on = localStorage.getItem('omnilogs-chat-' + name) === '1'; } catch (err) {}
+    setChatOption(name, on);
+  });
+  chatSwitches.forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    try { localStorage.setItem('omnilogs-chat-' + b.dataset.chat, on ? '1' : '0'); } catch (err) {}
+    setChatOption(b.dataset.chat, on);
+  }));
 
   const sumWrap = document.getElementById('summaryWrap');
   const sumBtn = document.getElementById('sumBtn');
