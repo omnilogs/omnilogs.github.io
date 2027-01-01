@@ -238,8 +238,8 @@
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
-    width: 100%;
-    min-width: 200px;
+    width: max-content;
+    min-width: max(100%, 200px);
     background: var(--panel-2);
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -907,6 +907,7 @@
   .size-menu[hidden] { display: none; }
   #sizeBtn svg { width: 11px; height: 11px; }
   #sizeBtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .sum-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
   .size-sec { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px; }
   .no-zoom .size-sec { display: none; }
   .size-menu h5 { margin: 2px 4px 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -1011,6 +1012,7 @@
     font-weight: 600;
     cursor: pointer;
     font-size: 13px;
+    white-space: nowrap;
   }
   .confirm-box .btn-group .btn-confirm {
     background: var(--accent);
@@ -1032,6 +1034,7 @@
   .bg-caret:hover, .bg-caret[aria-expanded="true"] { color: var(--text); }
   .bg-caret:focus-visible { outline: 1px solid var(--accent); }
   .bg-caret .tri { font-size: 13px; }
+  .bg-caret[aria-expanded="true"] .tri { transform: rotate(180deg); }
   .bg-hint { margin-top: 4px; text-align: right; font-size: 10px; color: var(--muted); opacity: 0.55; }
   .bg-hold, .bg-hold label { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
@@ -1091,6 +1094,7 @@
   html:not(.bg-plain) button.bg-switch { background: var(--accent-dim); border-color: rgba(145, 70, 255, 0.7); }
   html:not(.bg-plain) button.bg-switch::after { transform: translateX(11px); background: #fff; }
   button.bg-switch:focus-visible { border-color: var(--accent); }
+  button.bg-switch::before { content: ''; position: absolute; inset: -15px -15px -15px -7px; }
 
   .m-bar, .m-frow, .m-scrim, .m-grab, .m-start-btn { display: none; }
 
@@ -1159,6 +1163,8 @@
     .m-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; }
     .m-bar.ex .m-pill-text { opacity: 1; transition-delay: 0.12s; }
     .m-pill-text b { color: var(--text); font-weight: 600; }
+    @media (max-width: 480px) { .m-pill-text .m-pv { display: none; } }
+    @media (max-width: 340px) { .m-pill-text { font-size: 12px; } }
     .m-sfb {
       position: relative;
       flex: none;
@@ -1279,9 +1285,11 @@
 
     input, select { font-size: 16px; }
     input::placeholder { font-size: 14px; }
+    @media (max-width: 340px) { .input-wrap input::placeholder { font-size: 13px; } .input-wrap input:placeholder-shown { padding-left: 8px; padding-right: 2px; } }
     input#channel, input#username, input#day, input#year, #filter, select#month { width: 100%; }
     .input-wrap, .select-wrap, .instance-picker { width: 100%; }
     .input-wrap input { padding-right: 40px; }
+    .input-wrap input:placeholder-shown { padding-right: 6px; }
     .clear-btn { width: 32px; height: 32px; right: 4px; }
     .instance-picker-btn { width: 100%; font-size: 14px; }
     .instance-picker-menu {

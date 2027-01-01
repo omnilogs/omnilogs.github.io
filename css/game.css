@@ -1,5 +1,5 @@
 
-  .mg { position: fixed; right: 16px; bottom: 42px; z-index: 45; width: min(300px, calc((100dvh - 200px) * 0.714), calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); overflow: hidden; outline: none; opacity: 0; transform: translateY(8px) scale(0.98); transform-origin: 100% 100%; transition: opacity 0.16s ease, transform 0.16s ease; }
+  .mg { position: fixed; right: 16px; bottom: 42px; z-index: 45; width: max(min(240px, calc(100vw - 24px)), min(300px, calc((100dvh - 200px) * 0.714), calc(100vw - 24px))); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); overflow: hidden; outline: none; opacity: 0; transform: translateY(8px) scale(0.98); transform-origin: 100% 100%; transition: opacity 0.16s ease, transform 0.16s ease; }
   .mg.on { opacity: 1; transform: none; }
   .mg[hidden] { display: none; }
   .mg-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
@@ -11,7 +11,7 @@
   .mg-close { appearance: none; background: none; border: 0; border-radius: 6px; width: 26px; height: 26px; padding: 0; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .mg-close:hover, .mg-close:focus-visible { color: var(--text); background: var(--panel-2); }
   .mg-close svg { width: 14px; height: 14px; }
-  #mgCanvas { display: block; width: 100%; height: auto; aspect-ratio: 300 / 420; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  #mgCanvas { display: block; width: auto; height: auto; max-width: 100%; max-height: var(--mg-max, calc(100dvh - 200px)); margin: 0 auto; aspect-ratio: 300 / 420; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .mg-bottom { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
   .mg-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); flex: none; }
   .mg[data-load="loading"] .mg-dot { background: var(--accent); animation: dotPulse 0.9s ease-in-out infinite; }
@@ -73,7 +73,11 @@
   }
 
   @media (min-width: 721px) and (not ((max-height: 500px) and (pointer: coarse))) and (not ((pointer: coarse) and (hover: none) and (max-width: 1400px))) {
-    .mg { zoom: var(--ui, 1); width: min(300px, calc((100dvh / var(--ui, 1) - 200px) * 0.714), calc(100vw / var(--ui, 1) - 24px)); }
+    .mg { zoom: var(--ui, 1); width: max(min(240px, calc(100vw / var(--ui, 1) - 24px)), min(300px, calc((100dvh / var(--ui, 1) - 200px) * 0.714), calc(100vw / var(--ui, 1) - 24px))); --mg-max: calc(100dvh / var(--ui, 1) - 200px); }
+  }
+
+  @media (max-height: 560px) {
+    .mg.mg { bottom: 8px; --mg-max: calc(100dvh / var(--ui, 1) - 92px); }
   }
 
   .mg-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 11px 0 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); color: #b48cff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; flex: none; transition: border-color 0.15s ease, color 0.15s ease; }

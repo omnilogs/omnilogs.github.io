@@ -112,7 +112,7 @@
     if (!start && chan) {
       const pl = periodLabel(shown);
       const user = shown.user.trim();
-      html = '<b>' + esc(chan) + '</b>' + (user ? ' &middot; ' + esc(user) : '') + ' &middot; ' + pl[0] + ' &middot; ' + esc(pl[1]);
+      html = '<b>' + esc(chan) + '</b>' + (user ? ' &middot; ' + esc(user) : '') + '<span class="m-pv"> &middot; ' + pl[0] + '</span> &middot; ' + esc(pl[1]);
     }
     if (html !== lastPill) { pillText.innerHTML = html; lastPill = html; }
     const q = filterInput.value.trim();

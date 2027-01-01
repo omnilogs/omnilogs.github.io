@@ -1004,6 +1004,7 @@
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
     if (confirmOverlay.classList.contains('visible')) return;
+    if (document.querySelector('#srcPop:not([hidden]), #cachePop:not([hidden]), #sumPop:not([hidden]), #sizeMenu:not([hidden])')) return;
     closeSplit();
   });
 
@@ -1127,6 +1128,21 @@
 
   const ICON_MISS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 3 1.5 21h21zM11 10h2v5.5h-2zM11 16.8h2v2h-2z"></path></svg>';
   let retryKeepsOpen = false;
+  let failedSearch = null;
+
+  function startWaitNote(request) {
+    const timer = setTimeout(() => {
+      if (request !== searchRequest || loading) return;
+      statusText.textContent = 'Checking instances...';
+      progressFill.style.width = '0%';
+      progressPct.textContent = '0%';
+      statusBar.classList.add('visible');
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      if (request === searchRequest && !loading) statusBar.classList.remove('visible');
+    };
+  }
 
   function showsMissing(result) {
     return !missBar.hidden && !!result && result.status === 'error';
@@ -1306,7 +1322,7 @@
 
   function setReverse(rev) {
     reverseOrder = rev;
-    reverseArrow.innerHTML = rev ? '&uarr;' : '&darr;';
+    reverseArrow.innerHTML = rev ? '&darr;' : '&uarr;';
     reverseLabel.textContent = rev ? 'Newest to Oldest' : 'Oldest to Newest';
     if (dateList.length) renderMain();
   }
@@ -1520,7 +1536,7 @@
     setInstanceState(idx, 'blocked');
     blockedAt.set(idx, 0);
   }
-  async function recheckBlocked(channel) {
+  async function recheckBlocked(channel, retrying) {
     const nothingUsable = !instanceStatuses.includes('available');
     const waited = [];
     INSTANCES.forEach((inst, i) => {
@@ -1530,7 +1546,7 @@
       const misses = recheckMisses.get(key) || 0;
       let job = recheckInflight.get(key);
       if (!job) {
-        const delay = nothingUsable || loadFailed.has(key) ? 0 : Math.min(15000 * 2 ** misses, 600000);
+        const delay = nothingUsable || loadFailed.has(key) ? 0 : retrying ? 3000 : Math.min(15000 * 2 ** misses, 600000);
         if (Date.now() - (blockedAt.get(i) || 0) < delay) return;
         availCache.delete(availKey(inst.host, channel, ''));
         job = checkInstanceChannel(i, channel)
@@ -1552,7 +1568,7 @@
           .finally(() => recheckInflight.delete(key));
         recheckInflight.set(key, job);
       }
-      if (nothingUsable || (!misses && loadFailed.has(key))) waited.push(job);
+      if (nothingUsable || retrying || (!misses && loadFailed.has(key))) waited.push(job);
     });
     if (!waited.length) return;
     await new Promise(resolve => {
@@ -1706,6 +1722,11 @@
           if (failed.size === total) {
             channelError.style.display = 'none';
             resolve({ ok: false, unreachable: true });
+            return;
+          }
+          if (failed.size) {
+            channelError.style.display = 'none';
+            resolve({ ok: false, failed: failed.size });
             return;
           }
           channelInput.classList.add('error');
@@ -2965,7 +2986,12 @@
   }
 
   async function loadRange() {
+    const rawInput = channelInput.value.trim();
+    const rawChannel = rawInput.replace(/^@/, '');
+    if (!rawChannel) { channelInput.focus(); return; }
+
     logCache.clear();
+    clearTimeout(filterDebounceTimer);
     filterInput.value = '';
     pendingFilterQuery = null;
     currentFilterQuery = '';
@@ -2974,15 +3000,14 @@
     closeRowMenu();
     closeBgMenu();
 
-    const rawInput = channelInput.value.trim();
-    const rawChannel = rawInput.replace(/^@/, '');
-    if (!rawChannel) { channelInput.focus(); return; }
-
     const request = ++searchRequest;
     const keepOpen = retryKeepsOpen;
     retryKeepsOpen = false;
     const typedUser = usernameInput.value.trim();
-    if (!loading) statusBar.classList.remove('visible');
+    if (!loading) {
+      statusBar.classList.remove('visible');
+      delete statusBar.dataset.result;
+    }
     setMissBar(0);
 
     const problem = dateProblem();
@@ -3031,24 +3056,66 @@
       missKey = searchKey;
     }
 
+    const retrying = failedSearch === searchKey;
+    failedSearch = null;
+
+    const searchName = userMode ? `${username} in ${isId ? rawChannel : channel}` : (isId ? rawChannel : channel);
+    const couldNotLoad = i => instanceStatuses[i] === 'blocked' && (loadFailed.has(failKey(i)) || checkFailed.has(failKey(i)));
+    const showFailed = (failed, answered, hint, minutes) => {
+      failedSearch = searchKey;
+      statusBar.dataset.result = 'stopped';
+      const who = escapeHtml(searchName);
+      const why = minutes
+        ? `${plural(failed, 'instance')} ${failed === 1 ? 'is' : 'are'} limiting requests, so logs may be missing. Try again in ${plural(minutes, 'minute')}.`
+        : `${plural(failed, 'instance')} could not be loaded, so logs may be missing. ${hint || 'Search again to retry.'}`;
+      showEmptyState(answered
+        ? `<div>No logs found for ${who} on the instances that answered.</div>
+           <div style="font-size:11px;max-width:440px;">${why}</div>`
+        : `<div>Could not load logs for ${who}.</div>
+           <div style="font-size:11px;max-width:440px;">${minutes
+             ? `The instances that may have them are limiting requests. Try again in ${plural(minutes, 'minute')}.`
+             : 'Every instance that may have them returned an error or did not answer. Search again to retry.'}</div>`);
+      setFooterDone(!answered
+        ? `${searchName}: could not load logs${minutes ? ' because of rate limiting' : ''}.`
+        : minutes
+        ? `${searchName}: no logs found, ${plural(failed, 'instance')} limiting requests.`
+        : `${searchName}: no logs found, ${plural(failed, 'instance')} could not be loaded.`);
+    };
+
     loadBtn.disabled = true;
     setLoadButtonLoading(true);
+    const endWaitNote = startWaitNote(request);
 
     if (!isId && !manual) {
       const check = await ensureChecked(channel);
       if (request !== searchRequest) return;
-      if (!check || !check.ok) {
+      if (!check) {
+        endWaitNote();
+        loadBtn.disabled = false;
+        setLoadButtonLoading(false);
+        return;
+      }
+      if (!check.ok) {
+        endWaitNote();
         markShown(rawInput, typedUser);
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
-        if (check && !loading) clearResults();
-        if (check && check.unreachable) {
+        if (!loading) clearResults();
+        if (check.failed) {
+          showFailed(check.failed, INSTANCES.length - check.failed, 'Check the channel name, or search again to retry.');
+          filterInput.disabled = true;
+          return;
+        }
+        if (check.unreachable) {
+          failedSearch = searchKey;
+          statusBar.dataset.result = 'stopped';
           showEmptyState(`<div>Could not reach any instance. Check your connection, then search again.</div>`);
           setFooterDone('Could not reach any instance.');
           filterInput.disabled = true;
           return;
         }
         showEmptyState(`<div data-bad-channel>Fix the channel name before loading. The error is shown under the Channel box.</div>`);
+        statusBar.dataset.result = 'none';
         setFooterDone('Channel not found on any instance.');
         filterInput.disabled = true;
         return;
@@ -3056,9 +3123,10 @@
     }
 
     if (!manual && !isId) {
-      await recheckBlocked(channel);
+      await recheckBlocked(channel, retrying);
       if (request !== searchRequest) return;
       if (normalizedChannelInput() !== channel) {
+        endWaitNote();
         loadBtn.disabled = false;
         setLoadButtonLoading(false);
         return;
@@ -3069,6 +3137,8 @@
       await Promise.race([verifyUserAvailability(), new Promise(resolve => setTimeout(resolve, 1500))]);
       if (request !== searchRequest) return;
     }
+
+    endWaitNote();
 
     let availableInstances;
     if (manual) {
@@ -3092,27 +3162,13 @@
       if (calm.length) availableInstances = calm;
     }
 
-    const searchName = userMode ? `${username} in ${isId ? rawChannel : channel}` : (isId ? rawChannel : channel);
-    const stillFailing = () => INSTANCES.filter((inst, i) => instanceStatuses[i] === 'blocked' && loadFailed.has(failKey(i))).length;
-    const showFailed = (failed, answered) => {
-      const who = escapeHtml(searchName);
-      showEmptyState(answered
-        ? `<div>No logs found for ${who} on the instances that answered.</div>
-           <div style="font-size:11px;max-width:440px;">${plural(failed, 'instance')} could not be loaded, so logs may be missing. Search again to retry.</div>`
-        : `<div>Could not load logs for ${who}.</div>
-           <div style="font-size:11px;max-width:440px;">Every instance that may have them returned an error or did not answer. Search again to retry.</div>`);
-      setFooterDone(answered
-        ? `${searchName}: no logs found, ${plural(failed, 'instance')} could not be loaded.`
-        : `${searchName}: could not load logs.`);
-    };
-
     if (availableInstances.length === 0) {
       markShown(rawInput, typedUser);
       statusBar.classList.remove('visible');
       loadBtn.disabled = false;
       setLoadButtonLoading(false);
       if (!loading) clearResults();
-      const down = stillFailing();
+      const down = INSTANCES.filter((_, i) => couldNotLoad(i)).length;
       if (down) {
         showFailed(down, 0);
       } else {
@@ -3167,7 +3223,9 @@
     let success = false;
     let drawn = false;
     let finalInProgressNote = '';
-    const cooled = !manual ? INSTANCES.filter((inst, i) => instanceStatuses[i] === 'available' && !orderedInstances.includes(i) && isCooling(inst.host)).length : 0;
+    const skipped = !manual ? INSTANCES.filter((inst, i) => instanceStatuses[i] === 'available' && !orderedInstances.includes(i) && isCooling(inst.host)) : [];
+    const cooled = skipped.length;
+    const limitedHosts = skipped.map(inst => inst.host);
     let failedInstances = 0;
     let answeredInstances = 0;
 
@@ -3240,6 +3298,7 @@
             markShown(rawInput, typedUser);
             loadBtn.disabled = false;
             setLoadButtonLoading(false);
+            clearResults();
             showEmptyState(`<div>Pick a valid date first.</div>`);
             setFooterDone('No valid date selected.');
             activeAbortController = null;
@@ -3669,8 +3728,10 @@
         const refusal = /^HTTP (?!408|425|429)4\d\d$/;
         const unfinished = 'did not finish loading';
         const answered = staleList || errors.some(m => refusal.test(m));
-        if (errors.some(m => m !== unfinished && !refusal.test(m)) || (!answered && errors.includes(unfinished))) failedInstances++;
-        else answeredInstances++;
+        if (errors.some(m => m !== unfinished && !refusal.test(m)) || (!answered && errors.includes(unfinished))) {
+          failedInstances++;
+          if (!manual && isCooling(instance.host)) limitedHosts.push(instance.host);
+        } else answeredInstances++;
         if (!manual) {
           autoSwitchNote.textContent = `No logs found on ${instance.label}, trying next...`;
           autoSwitchNote.style.display = 'block';
@@ -3678,7 +3739,7 @@
       }
     }
 
-    const unasked = INSTANCES.filter((_, i) => !orderedInstances.includes(i) && instanceStatuses[i] === 'blocked' && loadFailed.has(failKey(i))).length;
+    const unasked = manual ? 0 : INSTANCES.filter((_, i) => !orderedInstances.includes(i) && couldNotLoad(i)).length;
     const failedTotal = failedInstances + unasked + cooled;
     const answeredTotal = answeredInstances + INSTANCES.filter((_, i) => !orderedInstances.includes(i) && instanceStatuses[i] === 'available' && isPeriodMiss(i)).length;
     if (!cancelRequested && !failedTotal) statusBar.dataset.result = 'none';
@@ -3701,8 +3762,10 @@
     }
 
     autoSwitchNote.style.display = 'none';
+    clearResults();
     if (failedTotal) {
-      showFailed(failedTotal, answeredTotal);
+      const minutes = limitedHosts.length === failedTotal ? Math.max(1, Math.ceil((Math.min(...limitedHosts.map(h => coolUntil.get(h))) - Date.now()) / 60000)) : 0;
+      showFailed(failedTotal, answeredTotal, '', minutes);
       loadBtn.disabled = false;
       filterInput.disabled = true;
       return;
@@ -3749,6 +3812,7 @@
     recheckMisses.clear();
     clearResults();
     logCache.clear();
+    clearTimeout(filterDebounceTimer);
     main.innerHTML = '';
     showEmptyState(welcomeHtml());
     tipRestart();
@@ -3760,6 +3824,8 @@
     hasSearched = false;
     searchedChannel = '';
     loadedSearch = null;
+    failedSearch = null;
+    delete statusBar.dataset.result;
     updateAutoUi();
     autoSwitchNote.style.display = 'none';
     corsBanner.classList.remove('visible');
@@ -3784,6 +3850,7 @@
     }
     loading = false;
     setControlsDisabled(false);
+    reverseBtn.disabled = false;
     filterInput.disabled = true;
     loadBtn.disabled = false;
     setLoadButtonLoading(false);

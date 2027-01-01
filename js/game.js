@@ -382,7 +382,7 @@
       statEl.textContent = 'Loading logs · ' + pctEl.textContent;
       barEl.style.width = fillEl.style.width || '0%';
       root.dataset.load = 'loading';
-    } else if (wasLoading) {
+    } else if (wasLoading && statusBar.dataset.result) {
       const result = statusBar.dataset.result;
       statEl.textContent = result === 'ok' ? 'Logs loaded' : result === 'none' ? 'No logs found' : 'Loading stopped';
       barEl.style.width = result === 'ok' ? '100%' : result === 'none' ? '0%' : barEl.style.width;
